@@ -173,6 +173,16 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;over
 .status{font-weight:600;margin-top:10px}
 .offscreen{position:fixed;top:0;left:0;opacity:0;width:1px;height:1px}
 
+.term{display:inline;background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;cursor:pointer;position:relative;text-decoration:underline dotted var(--accent);text-decoration-thickness:2px;text-underline-offset:4px;-webkit-user-select:text;user-select:text}
+.term::after{content:"";position:absolute;left:-4px;right:-4px;top:-10px;bottom:-10px}
+#termSheet{position:fixed;left:0;right:0;bottom:0;z-index:10;background:var(--card);border-top:3px solid var(--accent);box-shadow:0 -6px 24px rgba(0,0,0,.18);animation:rise .2s ease-out}
+#termSheet[hidden]{display:none}
+.term-inner{max-width:720px;margin:0 auto;padding:14px 14px 16px}
+.term-name{font-family:ui-serif,Georgia,serif;font-weight:700;font-size:1.15rem;margin-bottom:.3em}
+.glossary dt{font-family:ui-serif,Georgia,serif;font-weight:700;font-size:1.08rem;margin-top:14px}
+.glossary dt:first-child{margin-top:0}
+.glossary dd{margin:2px 0 0}
+
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -183,10 +193,12 @@ textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;over
   <span id="nav" hidden>
     <button type="button" id="navMap">Map</button>
     <button type="button" id="navKit">My kit</button>
+    <button type="button" id="navWords">Words</button>
   </span>
   <button type="button" id="calmBtn" aria-pressed="false">Calm mode: off</button>
 </div>
 <main id="main"><noscript><p>This page needs JavaScript switched on. Nothing is loaded from the internet; everything runs inside this one file.</p></noscript></main>
+<div id="termSheet" role="region" aria-label="Word explained" aria-live="polite" hidden></div>
 <footer>
   <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service and sends nothing anywhere: everything you do here stays on your device.</p>
 </footer>
@@ -633,6 +645,53 @@ DATA.tryit = {
         prompt: "I’m going to paste a paragraph I wrote. Don’t rewrite it. Tell me the two weakest sentences, and ask me one question about each that would help me improve it myself.\n\n[paste your paragraph here]" }
 };
 
+/* Glossary. `re` is matched in page text; the first match in each view becomes tappable.
+   Order matters: longer and more specific patterns first. */
+DATA.terms = [
+  { k: "model", name: "AI model, language model", re: "(?:[Ll]anguage|AI) models?",
+    def: "The trained program at the centre of an AI tool. A language model is one that has learned from enormous amounts of text to predict what comes next, and that is how it writes." },
+  { k: "assistant", name: "AI assistant", re: "(?:AI )?[Aa]ssistants?",
+    def: "An app or website where you type a message and an AI model answers, as a conversation. Also called a chatbot." },
+  { k: "recsys", name: "Recommendation system", re: "[Rr]ecommendation (?:systems?|algorithms?)",
+    def: "The part of an app that chooses what to show you next (videos, posts, songs), based on what you and people like you did before." },
+  { k: "algorithm", name: "Algorithm", re: "[Aa]lgorithms?",
+    def: "A set of step-by-step rules that a computer follows. In an app, the algorithm usually means the rules that decide what you see next." },
+  { k: "pair", name: "Pair programmer", re: "[Pp]air programmers?",
+    def: "A partner who writes code together with you: one of you types, the other reviews and suggests." },
+  { k: "watchtime", name: "Watch time", re: "[Ww]atch time",
+    def: "The total minutes people spend watching. Many apps treat it as their main measure of success." },
+  { k: "autoplay", name: "Autoplay", re: "[Aa]utoplay",
+    def: "When the next video starts by itself, without you choosing it." },
+  { k: "temperature", name: "Temperature", re: "[Tt]emperature",
+    def: "The setting that controls how much randomness an AI model uses when it picks the next word. Low: predictable. High: surprising, and more mistakes." },
+  { k: "probability", name: "Probability", re: "[Pp]robabilit(?:y|ies)",
+    def: "A number that says how likely something is, from 0% (never) to 100% (always)." },
+  { k: "hallucination", name: "Hallucination", re: "[Hh]allucinations?",
+    def: "The usual nickname for an AI stating something false as if it were a fact: an invented source, quote, date or function." },
+  { k: "dashboard", name: "Dashboard", re: "[Dd]ashboards?",
+    def: "A screen of numbers and charts that a company uses to see how its product is doing." },
+  { k: "debugging", name: "Debugging", re: "[Dd]ebugging",
+    def: "Finding and fixing the mistakes (bugs) in code." },
+  { k: "prompt", name: "Prompt", re: "[Pp]rompts?",
+    def: "What you type to an AI: your question or instruction, plus anything you add to it. A better prompt usually gets a better answer." },
+  { k: "chat", name: "Chat", re: "[Cc]hats?",
+    def: "One conversation with an AI assistant. Inside a chat it can use what was said earlier. A new chat starts from zero." },
+  { k: "feed", name: "Feed", re: "[Ff]eeds?",
+    def: "The endless list of posts or videos an app shows you, one after another." },
+  { k: "source", name: "Source", re: "[Ss]ources?",
+    def: "Where a piece of information comes from: a book, article, website or person that you can point to and check." },
+  { k: "context", name: "Context", re: "[Cc]ontext",
+    def: "The background you give an AI so that it doesn’t have to guess: who you are, what you already know, what the answer is for." },
+  { k: "function", name: "Function", re: "[Ff]unctions?",
+    def: "A named piece of code that does one job. Other code can call it by name whenever that job is needed." },
+  { k: "server", name: "Server", re: "[Ss]ervers?",
+    def: "A computer, owned by a company, that stores data and runs its service. What you send to an app usually ends up on its servers." },
+  { k: "token", name: "Keys and tokens", re: "[Tt]okens?",
+    def: "Secret codes that programs use like passwords. Anyone who gets hold of them can act as you." },
+  { k: "ai", name: "AI", re: "AI",
+    def: "Artificial intelligence. On this page it means computer programs that have learned from huge numbers of examples to do things like write text, answer questions or recognise pictures." }
+];
+
 DATA.missions = [
   { id: "m1", n: 1, title: "Who wrote this?", time: "5 min", blurb: "Six pairs of texts. One by a human, one by an AI." },
   { id: "m2", n: 2, title: "The next word", time: "5 min", blurb: "Run a toy text predictor and turn its randomness dial." },
@@ -853,7 +912,8 @@ function clock(mins) {
     add(root, h("header", { "class": "mhead" },
       h("p", { "class": "kicker" }, doneCount + " of 6 done"),
       h("h1", { tabindex: "-1" }, "Six missions"),
-      h("p", { "class": "lead" }, "Start with number 1. After that, take them in any order. Each one is 5 to 10 minutes.")));
+      h("p", { "class": "lead" }, "Start with number 1. After that, take them in any order. Each one is 5 to 10 minutes."),
+      h("p", { "class": "hint" }, "Words with a dotted underline, like prompt, can be tapped for a short explanation. The full list is under Words.")));
     var list = h("ol", { "class": "map" });
     DATA.missions.forEach(function (m) {
       var locked = m.n > 1 && !S.done.m1;
@@ -1128,7 +1188,7 @@ function clock(mins) {
       S.m4.forEach(function (r, i) { if (DATA.spot[i].kind !== "privacy") { c += r.c; t += r.t; } });
       add(root, h("section", { "class": "card" },
         h("p", { "class": "verdict" }, "You caught " + c + " of " + t + " planted errors."),
-        h("p", null, "These errors were planted on purpose, and each is a kind that AI tools really produce: an invented source, a wrong date, arithmetic that contradicts itself, a quote pinned on the wrong person, a function that doesn’t exist. None of them looked different from the true sentences around them.")));
+        h("p", null, "These errors were planted on purpose, and each is a kind that AI tools really produce: an invented source, a wrong date, arithmetic that contradicts itself, a quote pinned on the wrong person, a function that doesn’t exist. None of them looked different from the true sentences around them. The usual nickname for this kind of error is a hallucination.")));
       add(root, takeaway([
         "AI doesn’t signal its mistakes. A wrong sentence has the same tone as a right one, so tone tells you nothing.",
         "Check what can be checked: names, dates, numbers, quotes and links in a second place; maths by redoing the last step; code by running it.",
@@ -1393,6 +1453,75 @@ function clock(mins) {
     draw();
   };
 
+
+  /* ----- Words (glossary) ----- */
+  VIEWS.words = function (root) {
+    add(root, h("header", { "class": "mhead" }, h("p", { "class": "kicker" }, DATA.terms.length + " words"), h("h1", { tabindex: "-1" }, "Words"),
+      h("p", { "class": "lead" }, "Short explanations of the terms used on this page. In the missions, tap any word with a dotted underline to see its explanation on the spot.")));
+    var sorted = DATA.terms.slice().sort(function (a, b) { return a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1; });
+    var dl = h("dl", { "class": "card glossary" });
+    sorted.forEach(function (t) { add(dl, h("dt", { id: "w-" + t.k }, t.name)); add(dl, h("dd", null, t.def)); });
+    add(root, dl);
+    add(root, btn("Back to the map", function () { go("map"); }, "primary"));
+  };
+
+  /* ---------- tappable terms ---------- */
+  var termBy = {}, termRe = new RegExp("\\b(?:" + DATA.terms.map(function (t) { termBy[t.k] = t; return "(" + t.re + ")"; }).join("|") + ")\\b", "g");
+  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step";
+  var sheet = document.getElementById("termSheet"), openKey = null;
+  function closeTerm() { sheet.hidden = true; sheet.textContent = ""; openKey = null; }
+  function openTerm(k) {
+    var t = termBy[k];
+    if (!t) return;
+    if (openKey === k) { closeTerm(); return; }
+    sheet.textContent = "";
+    add(sheet, h("div", { "class": "term-inner" },
+      h("p", { "class": "term-name" }, t.name), h("p", null, t.def),
+      h("div", { "class": "row" }, btn("Close", closeTerm, "small"), btn("All words", function () { closeTerm(); go("words"); }, "small ghost"))));
+    sheet.hidden = false; openKey = k;
+  }
+  function glossPass() {
+    var seen = {}, nodes = [], n, i;
+    Array.prototype.forEach.call(main.querySelectorAll(".term"), function (b) { seen[b.getAttribute("data-term")] = true; });
+    var w = document.createTreeWalker(main, NodeFilter.SHOW_TEXT, null);
+    while ((n = w.nextNode())) { if (n.parentElement && !n.parentElement.closest(SKIP)) nodes.push(n); }
+    nodes.forEach(function (node) {
+      var text = node.nodeValue, m, last = 0, frag = null, g;
+      termRe.lastIndex = 0;
+      while ((m = termRe.exec(text))) {
+        for (g = 1; g < m.length; g++) if (m[g] !== undefined) break;
+        var k = DATA.terms[g - 1].k;
+        if (seen[k]) continue;
+        seen[k] = true;
+        if (!frag) frag = document.createDocumentFragment();
+        if (m.index > last) frag.appendChild(document.createTextNode(text.slice(last, m.index)));
+        frag.appendChild(h("button", { type: "button", "class": "term", "data-term": k, "aria-label": m[0] + ": what does this mean?" }, m[0]));
+        last = m.index + m[0].length;
+      }
+      if (frag) {
+        if (last < text.length) frag.appendChild(document.createTextNode(text.slice(last)));
+        node.parentNode.replaceChild(frag, node);
+      }
+    });
+  }
+  var glossQueued = false, watcher = null;
+  function queueGloss() {
+    if (glossQueued) return;
+    glossQueued = true;
+    Promise.resolve().then(function () {
+      glossQueued = false;
+      if (watcher) watcher.disconnect();
+      if (current !== "words") glossPass();
+      if (watcher) watcher.observe(main, { childList: true, subtree: true });
+    });
+  }
+  if (window.MutationObserver && window.Promise) watcher = new MutationObserver(queueGloss);
+  main.addEventListener("click", function (e) {
+    var t = e.target && e.target.closest ? e.target.closest(".term") : null;
+    if (t) openTerm(t.getAttribute("data-term"));
+  });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && openKey) closeTerm(); });
+
   /* ---------- routing ---------- */
   var current = null;
   function toTop() { window.scrollTo(0, 0); }
@@ -1409,12 +1538,13 @@ function clock(mins) {
   function render(v, keepScroll) {
     if (!S.intro) v = "intro";
     if (!VIEWS[v]) v = "map";
-    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "m1" && !S.done.m1) v = "map";
+    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "words" && v !== "m1" && !S.done.m1) v = "map";
     current = v;
+    closeTerm();
     main.textContent = "";
     VIEWS[v](main);
     document.getElementById("nav").hidden = !S.intro;
-    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : mission(v).title + " · ")) + "AI, Unboxed";
+    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : v === "words" ? "Words · " : mission(v).title + " · ")) + "AI, Unboxed";
     if (!keepScroll) {
       toTop();
       var h1 = main.querySelector("h1");
@@ -1426,6 +1556,8 @@ function clock(mins) {
   document.getElementById("calmBtn").addEventListener("click", function () { S.calm = !calmOn(); save(); applyCalm(); });
   document.getElementById("navMap").addEventListener("click", function () { go("map"); });
   document.getElementById("navKit").addEventListener("click", function () { go("kit"); });
+  document.getElementById("navWords").addEventListener("click", function () { go("words"); });
+  if (watcher) watcher.observe(main, { childList: true, subtree: true });
   window.addEventListener("hashchange", route);
   applyCalm();
   route();
