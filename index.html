@@ -10,7 +10,7 @@
 /* Layout idea: chunky "sticker sheet". Ink outlines, hard offset shadows on anything you can press,
    one loud colour per mission, heavy display type, mono labels. Motion is short and switchable. */
 :root{
-  --bg:#e9ecf5; --dot:#c9cede; --card:#ffffff; --ink:#15151f; --soft:#4d5366; --edge:#15151f; --line:#15151f;
+  --bg:#e9ecf5; --dot:#d3d8e6; --card:#ffffff; --ink:#15151f; --soft:#4d5366; --edge:#15151f; --line:#15151f;
   --on:#15151f;
   --c0:#3ad6e6; --c1:#ff6b9a; --c2:#5b9bff; --c3:#35d48b; --c4:#ff9a3d; --c5:#a78bfa; --c6:#ffd23f;
   --mc:var(--c0);
@@ -242,6 +242,105 @@ textarea{font-family:var(--mono);font-size:.85rem;overflow-wrap:anywhere;margin-
 .glossary dt{font-family:var(--display);font-weight:900;font-size:1.1rem;margin-top:16px}
 .glossary dt:first-child{margin-top:0}
 .glossary dd{margin:2px 0 0}
+
+/* ---- game layer: block buttons, colour banners, tile map, block robot ---- */
+body{background-image:radial-gradient(circle at 15px 15px,var(--dot) 2.5px,transparent 3px);background-size:30px 30px}
+.mhead{position:relative;overflow:hidden;background:var(--mc);color:var(--on);border:3px solid var(--edge);border-radius:22px;padding:18px 18px 20px;margin-bottom:22px;box-shadow:0 7px 0 var(--edge);box-shadow:0 7px 0 color-mix(in srgb,var(--mc) 45%,#000)}
+.mhead::before{content:"";position:absolute;inset:0;background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.2) 0 14px,transparent 14px 28px);pointer-events:none}
+.mhead>*{position:relative;z-index:1}
+.mhead[data-n]::after{content:attr(data-n);position:absolute;right:6px;bottom:-34px;font-family:var(--display);font-weight:900;font-size:9.5rem;line-height:1;color:rgba(255,255,255,.32);pointer-events:none;z-index:0}
+.mhead .kicker{background:var(--on);color:#fff;border-color:var(--on)}
+h1{display:block;background:none;font-size:2.3rem;line-height:1.02;text-transform:uppercase;letter-spacing:-.03em;text-shadow:3px 3px 0 rgba(255,255,255,.75)}
+h1::after{content:none}
+@media(min-width:700px){h1{font-size:3.2rem}.mhead{padding:24px 26px 28px}}
+.mhead .lead{color:var(--on);font-weight:600;margin:.6em 0 0;max-width:34em}
+.mhead .term{text-decoration-color:var(--on)}
+.mhead.has-bot{padding-right:104px;min-height:150px}
+.mhead.has-bot .bot{position:absolute;right:16px;bottom:10px}
+.lead{font-weight:500}
+
+.btn{border-width:2.5px;border-radius:14px;font-weight:800;box-shadow:0 5px 0 var(--edge);margin-bottom:5px}
+.btn:active{transform:translateY(5px);box-shadow:0 0 0 var(--edge)}
+.btn.primary{font-family:var(--display);font-weight:900;text-transform:uppercase;letter-spacing:.01em;box-shadow:0 6px 0 var(--edge);box-shadow:0 6px 0 color-mix(in srgb,var(--mc) 45%,#000)}
+.btn.primary:active{transform:translateY(6px);box-shadow:0 0 0 var(--edge)}
+.btn.small{box-shadow:0 3px 0 var(--edge);margin-bottom:3px}
+.btn.small:active{transform:translateY(3px)}
+.btn.ghost,.btn.small.ghost{box-shadow:none;margin-bottom:0}
+.btn.danger{box-shadow:0 5px 0 var(--danger)}
+.btn.opt{margin-bottom:14px}
+.row{gap:10px 12px}
+.card{border-width:2.5px;border-radius:18px}
+.text-card{box-shadow:0 6px 0 var(--edge)}
+.is-human{box-shadow:0 7px 0 var(--c2)} .is-ai{box-shadow:0 7px 0 var(--c1)}
+.sentence{box-shadow:0 6px 0 var(--edge);box-shadow:0 6px 0 color-mix(in srgb,var(--mc) 45%,#000)}
+button.seg{box-shadow:0 4px 0 var(--edge)}
+button.seg[aria-pressed=true]{transform:translateY(4px);box-shadow:0 0 0 var(--edge)}
+.block.toggle[aria-pressed=true]{box-shadow:0 4px 0 var(--edge)}
+.results .card{box-shadow:0 6px 0 var(--edge)}
+.chip{border-width:2.5px;box-shadow:0 3px 0 var(--edge);margin-bottom:3px}
+.chip[aria-pressed=true]{transform:translateY(3px);box-shadow:0 0 0 var(--edge)}
+.verdict{font-size:1.6rem;text-transform:uppercase;letter-spacing:-.02em}
+.vrow{display:flex;gap:14px;align-items:center;margin-bottom:.6em}
+.vrow .verdict{margin:0}
+
+.progress{grid-template-columns:repeat(6,1fr);gap:5px;margin:0 0 20px}
+.progress i{height:20px;border-width:2.5px;border-radius:7px}
+.progress i.on{background-image:repeating-linear-gradient(-45deg,rgba(255,255,255,.35) 0 6px,transparent 6px 12px)}
+.map{grid-template-columns:1fr 1fr;gap:18px 12px;margin-bottom:8px}
+@media(min-width:700px){.map{grid-template-columns:1fr 1fr 1fr;gap:22px 16px}}
+.mcard{flex-direction:column;gap:0;border-width:3px;border-radius:18px;box-shadow:0 7px 0 var(--edge);box-shadow:0 7px 0 color-mix(in srgb,var(--mc) 45%,#000)}
+.mcard:active{transform:translateY(7px);box-shadow:0 0 0 var(--edge)}
+@media(hover:hover){.mcard:not(.locked):hover{transform:translateY(-3px) rotate(-.6deg)}.mcard:not(.locked):active{transform:translateY(7px)}}
+.mnum{width:100%;height:92px;place-items:center start;padding-left:14px;font-size:4.2rem;line-height:1;border-right:0;border-bottom:3px solid var(--edge);text-shadow:3px 3px 0 rgba(255,255,255,.7);position:relative;overflow:hidden}
+[data-m=m1] .mnum{background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.3) 0 10px,transparent 10px 20px)}
+[data-m=m2] .mnum{background-image:radial-gradient(rgba(255,255,255,.45) 4px,transparent 4.5px);background-size:18px 18px}
+[data-m=m3] .mnum{background-image:linear-gradient(90deg,rgba(255,255,255,.3) 50%,transparent 50%),linear-gradient(rgba(255,255,255,.3) 50%,transparent 50%);background-size:24px 24px}
+[data-m=m4] .mnum{background-image:repeating-linear-gradient(-45deg,rgba(0,0,0,.14) 0 6px,transparent 6px 16px)}
+[data-m=m5] .mnum{background-image:repeating-linear-gradient(0deg,rgba(255,255,255,.34) 0 8px,transparent 8px 18px)}
+[data-m=m6] .mnum{background-image:radial-gradient(circle at 100% 0,rgba(255,255,255,.55) 46px,transparent 47px),radial-gradient(circle at 0 100%,rgba(0,0,0,.1) 30px,transparent 31px)}
+.mbody{padding:11px 12px 13px;gap:4px;flex:1}
+.map .mcard{height:100%}
+.mmeta{margin-top:auto}
+.mtitle{font-size:1.08rem;line-height:1.12;text-transform:uppercase}
+.mblurb{font-size:.86rem;line-height:1.35}
+.mmeta{font-size:.72rem;background:var(--ink);color:var(--bg);border-radius:6px;padding:1px 7px;align-self:flex-start}
+.mblurb{margin-bottom:6px}
+.mcard.locked{box-shadow:none;border-style:dashed}
+.mcard.locked .mnum{background:transparent;color:var(--soft);text-shadow:none;border-bottom-style:dashed}
+.mcard.locked .mmeta{background:transparent;color:var(--soft);border:2px dashed var(--soft)}
+.stamp{right:8px;top:10px;bottom:auto;font-size:.86rem;background:#fff;color:#0b7a43;border-color:#0b7a43}
+.kitcard{flex-direction:row;margin-top:22px}
+.kitcard .mnum{width:74px;height:auto;place-items:center;padding:0;font-size:2.4rem;border-bottom:0;border-right:3px solid var(--edge)}
+.kitcard .mbody{padding:13px 14px}
+
+/* block robot */
+.bot{--u:6px;position:relative;flex:none;width:calc(var(--u)*13);height:calc(var(--u)*18);animation:bob 2.6s ease-in-out infinite}
+.bot.sm{--u:4px}
+.bot i,.bot b{position:absolute;display:block;border:2px solid #15151f;background:#fff}
+.bot .ant{left:calc(var(--u)*6);top:calc(var(--u)*1);width:calc(var(--u)*1);height:calc(var(--u)*2);background:#15151f;border:0}
+.bot .ball{left:calc(var(--u)*5.25);top:0;width:calc(var(--u)*2.5);height:calc(var(--u)*2.5);border-radius:50%;background:var(--c1)}
+.bot .hd{left:calc(var(--u)*1.5);top:calc(var(--u)*2.5);width:calc(var(--u)*10);height:calc(var(--u)*7);border-radius:calc(var(--u)*1.3)}
+.bot .eye{top:calc(var(--u)*2);width:calc(var(--u)*1.8);height:calc(var(--u)*2.4);background:#15151f;border:0;border-radius:calc(var(--u)*.5);animation:blinkeye 4s infinite}
+.bot .eye.l{left:calc(var(--u)*2)} .bot .eye.r{right:calc(var(--u)*2)}
+.bot .mo{left:calc(var(--u)*3.4);top:calc(var(--u)*4.9);width:calc(var(--u)*2.8);height:calc(var(--u)*.9);background:#15151f;border:0;border-radius:calc(var(--u)*.4)}
+.bot .bd{left:calc(var(--u)*3);top:calc(var(--u)*9.5);width:calc(var(--u)*7);height:calc(var(--u)*5.5);border-radius:calc(var(--u)*1);background:var(--c6)}
+.bot .ch{left:calc(var(--u)*1.6);top:calc(var(--u)*1.2);width:calc(var(--u)*3.4);height:calc(var(--u)*1.6);background:var(--c2);border-radius:calc(var(--u)*.4)}
+.bot .arm{top:calc(var(--u)*10);width:calc(var(--u)*2.2);height:calc(var(--u)*4.6);border-radius:calc(var(--u)*.8);transform-origin:50% 12%}
+.bot .arm.l{left:calc(var(--u)*.6)} .bot .arm.r{right:calc(var(--u)*.6)}
+.bot .leg{top:calc(var(--u)*15);width:calc(var(--u)*2.6);height:calc(var(--u)*3);background:#15151f;border:0;border-radius:0 0 calc(var(--u)*.6) calc(var(--u)*.6)}
+.bot .leg.l{left:calc(var(--u)*3.6)} .bot .leg.r{right:calc(var(--u)*3.6)}
+.bot-happy{animation:hop .7s ease-out 2,bob 2.6s ease-in-out 1.4s infinite}
+.bot-happy .mo{height:calc(var(--u)*1.8);border-radius:0 0 calc(var(--u)*1.6) calc(var(--u)*1.6)}
+.bot-happy .arm.l{transform:rotate(150deg);animation:wavel .5s ease-in-out 4 alternate}
+.bot-happy .arm.r{transform:rotate(-150deg);animation:waver .5s ease-in-out 4 alternate}
+.bot-think .mo{left:calc(var(--u)*4.3);width:calc(var(--u)*1.4);height:calc(var(--u)*1.4);border-radius:50%}
+.bot-think .hd{transform:rotate(-7deg)}
+.bot-think .arm.r{transform:rotate(-140deg)}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@keyframes hop{0%,100%{transform:translateY(0)}45%{transform:translateY(-16px)}}
+@keyframes blinkeye{0%,92%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+@keyframes wavel{from{transform:rotate(150deg)}to{transform:rotate(120deg)}}
+@keyframes waver{from{transform:rotate(-150deg)}to{transform:rotate(-120deg)}}
 
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .calm .burst{display:none}
@@ -910,6 +1009,17 @@ function clock(mins) {
     }
     return b;
   }
+  function bot(mood, small) {
+    return h("span", { "class": "bot bot-" + (mood || "idle") + (small ? " sm" : ""), "aria-hidden": "true" },
+      h("i", { "class": "ant" }), h("i", { "class": "ball" }),
+      h("b", { "class": "hd" }, h("i", { "class": "eye l" }), h("i", { "class": "eye r" }), h("i", { "class": "mo" })),
+      h("i", { "class": "arm l" }), h("i", { "class": "arm r" }),
+      h("b", { "class": "bd" }, h("i", { "class": "ch" })),
+      h("i", { "class": "leg l" }), h("i", { "class": "leg r" }));
+  }
+  function verdict(text, mood) {
+    return h("div", { "class": "vrow" }, bot(mood, true), h("p", { "class": "verdict" }, text));
+  }
   function takeaway(lines) {
     return h("section", { "class": "card take" }, h("h2", null, "What to take from this"),
       h("ul", null, lines.map(function (l) { return h("li", null, l); })));
@@ -923,7 +1033,7 @@ function clock(mins) {
       }, "primary"));
   }
   function head(m) {
-    return h("header", { "class": "mhead" },
+    return h("header", { "class": "mhead", "data-n": String(m.n) },
       h("p", { "class": "kicker" }, "Mission " + m.n + " · about " + m.time),
       h("h1", { tabindex: "-1" }, m.title));
   }
@@ -955,7 +1065,7 @@ function clock(mins) {
   function pairResult(pair, picked) {
     var right = (picked === "A") === pair.humanFirst;
     return h("div", { "class": "card reveal", role: "status" },
-      h("p", { "class": "verdict" }, right ? "Yes. That one is the human." : "That one was written by the AI."),
+      verdict(right ? "Yes. That one is the human." : "That one was written by the AI.", right ? "happy" : "think"),
       h("p", null, h("strong", null, "The human text: "), pair.source + "."),
       h("p", null, h("strong", null, "The AI text: "), "written by an AI model asked for the same voice on a new subject."),
       h("p", null, pair.note));
@@ -966,10 +1076,11 @@ function clock(mins) {
   var main = document.getElementById("main");
 
   VIEWS.intro = function (root) {
-    add(root, h("header", { "class": "mhead" },
+    add(root, h("header", { "class": "mhead has-bot" },
       h("p", { "class": "kicker" }, "Before anything else"),
-      h("h1", { tabindex: "-1" }, "One of these was written by a person. The other by an AI."),
-      h("p", { "class": "lead" }, "Which one is the human?")));
+      h("h1", { tabindex: "-1" }, "Human or AI?"),
+      h("p", { "class": "lead" }, "One of these was written by a person, the other by an AI. Which one is the human?"),
+      bot("idle")));
     add(root, pairView(DATA.intro, S.intro, function (side) { S.intro = side; save(); render("intro", true); }));
     if (S.intro) {
       add(root, pairResult(DATA.intro, S.intro));
@@ -982,11 +1093,16 @@ function clock(mins) {
 
   VIEWS.map = function (root) {
     var doneCount = DATA.missions.filter(function (m) { return S.done[m.id]; }).length;
-    add(root, h("header", { "class": "mhead" },
-      h("p", { "class": "kicker" }, doneCount + " of 6 done"),
+    var ranks = ["Newcomer", "Explorer", "Explorer", "Skeptic", "Skeptic", "Builder", "Unboxed"];
+    var fresh1 = !!justDone;
+    add(root, h("header", { "class": "mhead has-bot" },
+      h("p", { "class": "kicker" }, fresh1 ? "Mission complete!" : "Level " + doneCount + "/6 · " + ranks[doneCount]),
       h("h1", { tabindex: "-1" }, "Six missions"),
-      h("p", { "class": "lead" }, "Start with number 1. After that, take them in any order. Each one is 5 to 10 minutes."),
-      h("p", { "class": "hint" }, "Words with a dotted underline, like prompt, come with a short explanation: point at one with the mouse, or tap it. The full list is under Words.")));
+      h("p", { "class": "lead" }, doneCount === 0 ? "Start with number 1. Each one takes 5 to 10 minutes."
+        : doneCount === 6 ? "All six done. Your kit is the trophy: open it and use it."
+        : "Any order from here. Pick whatever looks like fun."),
+      bot(fresh1 || doneCount === 6 ? "happy" : "idle")));
+    add(root, h("p", { "class": "hint" }, "Words with a dotted underline, like prompt, come with a short explanation: point at one with the mouse, or tap it. The full list is under Words."));
     add(root, h("div", { "class": "progress", role: "img", "aria-label": doneCount + " of 6 missions done" }, DATA.missions.map(function (m) {
       return h("i", { "class": S.done[m.id] ? "on" : "", "data-m": m.id });
     })));
@@ -1014,7 +1130,6 @@ function clock(mins) {
         h("span", { "class": "mtitle" }, "My kit"),
         h("span", { "class": "mblurb" }, "Prompts you saved and the rules you wrote for yourself."),
         h("span", { "class": "mmeta" }, plural(S.kit.prompts.length, "prompt") + " · " + plural(S.kit.rules.length, "rule")))));
-    if (doneCount === 6) add(root, h("p", { "class": "card" }, "All six done. Your kit is the part worth keeping: open it, tidy it, and use it."));
   };
 
   /* ----- Mission 1 ----- */
@@ -1040,7 +1155,7 @@ function clock(mins) {
       var right = 0;
       DATA.pairs.forEach(function (p, i) { if ((S.m1[i] === "A") === p.humanFirst) right++; });
       add(root, h("section", { "class": "card" },
-        h("p", { "class": "verdict" }, "You picked the human in " + right + " of " + n + "."),
+        verdict("You picked the human in " + right + " of " + n + ".", "happy"),
         h("p", null, "Flipping a coin gets about 3. Whatever your number is, the useful part is how unsure it felt while you were choosing."),
         h("p", null, "One thing to keep in mind: the human texts here are over a hundred years old, and the AI was asked to imitate them. It can do the same with a classmate’s essay, a product review or a text message.")));
       add(root, takeaway([
@@ -1274,7 +1389,7 @@ function clock(mins) {
       var c = 0, t = 0;
       S.m4.forEach(function (r, i) { if (DATA.spot[i].kind !== "privacy") { c += r.c; t += r.t; } });
       add(root, h("section", { "class": "card" },
-        h("p", { "class": "verdict" }, "You caught " + c + " of " + t + " planted errors."),
+        verdict("You caught " + c + " of " + t + " planted errors.", "happy"),
         h("p", null, "These errors were planted on purpose, and each is a kind that AI tools really produce: an invented source, a wrong date, arithmetic that contradicts itself, a quote pinned on the wrong person, a function that doesn’t exist. None of them looked different from the true sentences around them. The usual nickname for this kind of error is a hallucination.")));
       add(root, takeaway([
         "AI doesn’t signal its mistakes. A wrong sentence has the same tone as a right one, so tone tells you nothing.",
@@ -1507,7 +1622,7 @@ function clock(mins) {
       add(root, pc);
 
       add(root, h("section", { "class": "card" }, h("h2", null, "My rules"),
-        S.kit.rules.length ? h("ol", { "class": "myrules" }, S.kit.rules.map(function (r) { return h("li", null, r); })) : h("p", { "class": "hint" }, "No rules yet. Mission 6 is the place to think about them, or add one here."),
+        S.kit.rules.length ? h("ol", { "class": "myrules" }, S.kit.rules.map(function (r) { return h("li", null, h("span", null, r)); })) : h("p", { "class": "hint" }, "No rules yet. Mission 6 is the place to think about them, or add one here."),
         rulesEditor(draw)));
 
       var prog = h("section", { "class": "card" }, h("h2", null, "Move to another device"),
@@ -1554,7 +1669,7 @@ function clock(mins) {
 
   /* ---------- tappable terms ---------- */
   var termBy = {}, termRe = new RegExp("\\b(?:" + DATA.terms.map(function (t) { termBy[t.k] = t; return "(" + t.re + ")"; }).join("|") + ")\\b", "g");
-  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step";
+  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step,.myrules,.kitlist";
   var sheet = document.getElementById("termSheet"), openKey = null;
   function closeTerm() { sheet.hidden = true; sheet.textContent = ""; openKey = null; }
   function openTerm(k) {
