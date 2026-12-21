@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>AI, Unboxed</title>
+<style>
+:root{
+  --bg:#f5f2ea; --card:#fffdf8; --ink:#1c2230; --soft:#5b6272; --line:#ddd6c6;
+  --accent:#0f6b63; --accent-ink:#ffffff; --accent-soft:#dcefeb;
+  --warm:#9a4b0b; --warm-soft:#fbead3; --good:#1f6f3d; --good-soft:#dff1e4;
+  --human:#1f5fa8; --ai:#8a3ea8; --danger:#a12b2b;
+  --r:14px; --tap:48px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#12151c; --card:#1b202b; --ink:#ebe8e0; --soft:#a4abba; --line:#313848;
+    --accent:#5fd3c4; --accent-ink:#0c1f1d; --accent-soft:#17332f;
+    --warm:#f0b46a; --warm-soft:#3a2a14; --good:#7fd69b; --good-soft:#173322;
+    --human:#8ab8f0; --ai:#d3a1ea; --danger:#f08a8a;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+h1,h2,.verdict,.big,.mnum{font-family:ui-serif,Georgia,"Times New Roman",serif}
+h1{font-size:1.7rem;line-height:1.2;margin:.1em 0 .4em;text-wrap:balance}
+h1:focus{outline:none}
+h2{font-size:1.15rem;margin:0 0 .5em}
+p{margin:0 0 .8em}
+ul,ol{margin:0 0 .8em;padding-left:1.2em}
+li{margin-bottom:.4em}
+.top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 14px;border-bottom:1px solid var(--line)}
+.brand{font-family:ui-serif,Georgia,serif;font-weight:700;font-size:1.1rem;margin-right:auto}
+.top button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:.88rem;cursor:pointer}
+.top button[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+#nav{display:flex;gap:8px}
+#nav[hidden]{display:none}
+main{max-width:720px;margin:0 auto;padding:18px 14px 40px}
+footer{max-width:720px;margin:0 auto;padding:0 14px 40px;color:var(--soft);font-size:.85rem}
+.kicker{color:var(--accent);font-weight:600;font-size:.85rem;letter-spacing:.04em;text-transform:uppercase;margin:0 0 .2em}
+.lead{font-size:1.08rem;color:var(--soft)}
+.step,.note,.hint{color:var(--soft);font-size:.92rem}
+.hint:empty{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px}
+.card>:last-child{margin-bottom:0}
+.take{border-left:5px solid var(--accent)}
+.try{border-left:5px solid var(--warm)}
+.warn{background:var(--warm-soft);border-color:var(--warm)}
+.verdict{font-size:1.25rem;font-weight:700;margin-bottom:.5em}
+.reveal{animation:rise .35s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+.btn{min-height:var(--tap);padding:10px 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;cursor:pointer;text-align:center;transition:background .15s,border-color .15s}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ghost{background:transparent}
+.btn.small{min-height:42px;padding:6px 14px;font-size:.92rem}
+.btn.wide{width:100%}
+.btn.danger{border-color:var(--danger);color:var(--danger)}
+.btn.opt{display:block;width:100%;text-align:left;font-weight:500;margin-bottom:8px}
+.btn.opt[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.donebar{margin-top:6px}
+.donebar .btn{width:100%}
+
+.pair{display:grid;gap:12px;margin-bottom:14px}
+@media(min-width:680px){.pair{grid-template-columns:1fr 1fr}}
+.text-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:10px}
+.text-card blockquote{margin:0;font-family:ui-serif,Georgia,serif;font-size:1.05rem;line-height:1.6;flex:1}
+.text-label{font-weight:700;font-size:.85rem;letter-spacing:.05em;text-transform:uppercase;color:var(--soft);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tag{font-size:.78rem;padding:2px 9px;border-radius:999px;border:1.5px solid currentColor;letter-spacing:.02em}
+.tag-h{color:var(--human)} .tag-a{color:var(--ai)} .tag-you{color:var(--soft);text-transform:none;font-weight:500}
+.is-human{border-color:var(--human)} .is-ai{border-color:var(--ai)}
+
+.map{list-style:none;padding:0;margin:0}
+.map li{margin:0}
+.mcard{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:14px;margin:0 0 10px;color:var(--ink);font:inherit;cursor:pointer;min-height:var(--tap)}
+.mcard.done{border-color:var(--good)}
+.mcard.locked{opacity:.55;cursor:default}
+.mnum{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:1.3rem;font-weight:700;background:var(--accent-soft);color:var(--accent)}
+.mcard.done .mnum{background:var(--good-soft);color:var(--good)}
+.kitcard .mnum{background:var(--warm-soft);color:var(--warm)}
+.mbody{display:flex;flex-direction:column;gap:2px}
+.mtitle{font-weight:700;font-size:1.08rem}
+.mblurb{color:var(--soft)}
+.mmeta{font-size:.85rem;color:var(--accent);font-weight:600}
+.mcard.done .mmeta{color:var(--good)}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{min-height:44px;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:.95rem;cursor:pointer;text-align:left}
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+
+.sentence{font-family:ui-serif,Georgia,serif;font-size:1.35rem;line-height:1.4;background:var(--card);border:1.5px dashed var(--line);border-radius:var(--r);padding:16px;margin:0 0 14px;min-height:4.2em}
+.caret{color:var(--accent);animation:blink 1.2s steps(2) infinite}
+@keyframes blink{50%{opacity:0}}
+.bar{display:grid;grid-template-columns:minmax(6.5em,9em) 1fr 3.2em;gap:10px;align-items:center;width:100%;min-height:var(--tap);background:transparent;border:0;border-top:1px solid var(--line);padding:6px 2px;color:var(--ink);font:inherit;cursor:pointer;text-align:left}
+.bar-word{font-weight:600;overflow-wrap:anywhere}
+.bar-track{height:14px;border-radius:7px;background:var(--accent-soft);overflow:hidden}
+.bar-fill{display:block;height:100%;background:var(--accent);border-radius:7px;transition:width .25s}
+.bar-pct{text-align:right;font-variant-numeric:tabular-nums;color:var(--soft)}
+.slider-label{display:flex;justify-content:space-between;gap:10px;font-weight:700;margin-bottom:4px}
+.slider-val{font-weight:500;color:var(--accent);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:var(--tap);margin:0;accent-color:var(--accent)}
+.ctrl{margin-bottom:8px}
+.runs{list-style:none;padding:0}
+.runs li{padding:8px 0;border-top:1px solid var(--line);font-family:ui-serif,Georgia,serif}
+.run-t{font-family:system-ui,sans-serif;font-size:.8rem;color:var(--soft);white-space:nowrap}
+
+.block{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;border-radius:12px;padding:12px 14px;margin-bottom:8px;font:inherit;color:var(--ink);min-height:var(--tap)}
+.block.fixed{background:var(--accent-soft);border:1.5px solid var(--accent)}
+.block.toggle{background:transparent;border:1.5px dashed var(--line);cursor:pointer}
+.block.toggle[aria-pressed=true]{background:var(--warm-soft);border:1.5px solid var(--warm)}
+.block-name{font-weight:700}
+.block-sub{font-weight:400;color:var(--soft)}
+.answer-body{border-left:3px solid var(--line);padding-left:12px;margin-bottom:12px}
+.pre{white-space:pre-wrap}
+.code,.seg-code .seg-text,button.seg-code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.86rem}
+.code{white-space:pre;overflow-x:auto;background:var(--bg);border-radius:8px;padding:10px;margin:0 0 .8em}
+.more{color:var(--soft);font-style:italic}
+.why{background:var(--accent-soft);border-radius:10px;padding:10px 12px}
+.prompt{background:var(--bg);border-radius:10px;padding:12px;margin-top:8px}
+.prompt-text{white-space:pre-wrap;overflow-wrap:anywhere;user-select:all;-webkit-user-select:all}
+
+.bubble{background:var(--accent-soft);border-radius:var(--r);padding:12px 14px;margin:0 0 12px}
+.bubble-who{display:block;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent)}
+.segs{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.seg{display:flex;flex-direction:column;gap:6px;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font:inherit;color:var(--ink);min-height:var(--tap);overflow-wrap:anywhere}
+button.seg{cursor:pointer}
+button.seg[aria-pressed=true]{border-color:var(--warm);background:var(--warm-soft);box-shadow:inset 5px 0 0 var(--warm)}
+.seg-tag{font-size:.8rem;font-weight:700;letter-spacing:.03em;text-transform:uppercase}
+.st-caught{border-color:var(--good);background:var(--good-soft)} .st-caught .seg-tag{color:var(--good)}
+.st-missed{border-color:var(--warm);background:var(--warm-soft)} .st-missed .seg-tag{color:var(--warm)}
+.st-extra .seg-tag{color:var(--soft)}
+.seg-why,.seg-check{font-size:.94rem;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.seg-check{color:var(--soft)}
+
+.switch{display:flex;align-items:center;gap:12px;width:100%;min-height:var(--tap);background:transparent;border:0;border-top:1px solid var(--line);padding:8px 2px;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.switch-box{flex:none;width:46px;height:28px;border-radius:14px;background:var(--line);position:relative;transition:background .15s}
+.switch-box::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--card);transition:transform .15s}
+.switch[aria-pressed=true] .switch-box{background:var(--accent)}
+.switch[aria-pressed=true] .switch-box::after{transform:translateX(18px)}
+.switch+.btn{margin-top:12px}
+.results{display:grid;gap:12px;margin-bottom:14px}
+.results:focus{outline:none}
+@media(min-width:680px){.results{grid-template-columns:1fr 1fr}}
+.results .card{margin:0}
+.big{font-size:2rem;font-weight:700;margin:0 0 .2em;color:var(--accent)}
+.strip{display:flex;flex-wrap:wrap;gap:2px;margin-bottom:10px}
+.tick{display:inline-block;width:12px;height:18px;border-radius:3px}
+.legend{list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.88rem;color:var(--soft)}
+.legend li{display:flex;align-items:center;gap:6px;margin:0}
+.t0{background:#3b82f6}.t1{background:#a855f7}.t2{background:#22a35a}.t3{background:#06a5c4}.t4{background:#e39a0b}.t5{background:#e2559b}.t6{background:#7a9a12}.t7{background:#dc3b3b}
+.checks{list-style:none;padding:0}
+.checks .ok{color:var(--good);font-weight:600}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+.opts{margin-bottom:6px}
+details.card summary{cursor:pointer;font-weight:700;min-height:32px}
+.other{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}
+.kitlist{list-style:none;padding:0}
+.kitlist li{border-top:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:6px}
+.kitlist .row{margin-top:0}
+.myrules li{font-family:ui-serif,Georgia,serif;font-size:1.08rem}
+.addrow{margin-top:12px}
+.addrow label{display:block;font-weight:700;margin-bottom:6px}
+input[type=text],textarea{width:100%;min-height:var(--tap);padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font:inherit}
+.addrow .row{margin-top:0;flex-wrap:nowrap}
+.addrow .row input{flex:1;min-width:0}
+textarea{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.85rem;overflow-wrap:anywhere;margin-bottom:8px}
+.status{font-weight:600;margin-top:10px}
+.offscreen{position:fixed;top:0;left:0;opacity:0;width:1px;height:1px}
+
+.calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="top">
+  <span class="brand">AI, Unboxed</span>
+  <span id="nav" hidden>
+    <button type="button" id="navMap">Map</button>
+    <button type="button" id="navKit">My kit</button>
+  </span>
+  <button type="button" id="calmBtn" aria-pressed="false">Calm mode: off</button>
+</div>
+<main id="main"><noscript><p>This page needs JavaScript switched on. Nothing is loaded from the internet; everything runs inside this one file.</p></noscript></main>
+<footer>
+  <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service and sends nothing anywhere: everything you do here stays on your device.</p>
+</footer>
+<script>
+/* ===== Content. Edit here to add or change missions. ===== */
+var DATA = {};
+
+/* Human texts are passages from public-domain books (sources given).
+   AI texts were written by an AI model asked to imitate the same voice. */
+DATA.intro = {
+  human: "It always does seem to me that I am doing more work than I should do. It is not that I object to the work, mind you; I like work: it fascinates me. I can sit and look at it for hours. I love to keep it by me: the idea of getting rid of it nearly breaks my heart.",
+  ai: "I have always held that an early start is the secret of a successful day, and I admire it enormously in other people. Nothing pleases me more than to hear a man rise at five; I lie quite still and listen to him do it. I should not dream of spoiling so fine a habit by joining in.",
+  humanFirst: false,
+  source: "Jerome K. Jerome, Three Men in a Boat (1889)",
+  note: "Jerome’s joke runs on one small reversal: “I like work” turns into “I can sit and look at it for hours”. The AI text copies the mechanism exactly: praise a virtue, then stay in bed. A style is a pattern, and patterns are precisely what these systems learn."
+};
+
+DATA.pairs = [
+  {
+    human: "Tom said to himself that it was not such a hollow world, after all. He had discovered a great law of human action, without knowing it—namely, that in order to make a man or a boy covet a thing, it is only necessary to make the thing difficult to attain.",
+    ai: "The boy learned that afternoon what merchants have always known and seldom confessed: that a thing given freely is hardly looked at, while the same thing kept behind a fence draws a crowd. He did not put it in those words. He only noticed that forbidden apples tasted better than the ones on his plate.",
+    humanFirst: true,
+    source: "Mark Twain, The Adventures of Tom Sawyer (1876)",
+    note: "Both texts make the same move: a child stumbles on a rule of human nature. If you picked the AI text because it felt warmer or more concrete (the apples), notice that: “has vivid details” is not evidence of a human."
+  },
+  {
+    human: "No one would have believed in the last years of the nineteenth century that this world was being watched keenly and closely by intelligences greater than man’s and yet as mortal as his own; that as men busied themselves about their various concerns they were scrutinised and studied, perhaps almost as narrowly as a man with a microscope might scrutinise the transient creatures that swarm and multiply in a drop of water.",
+    ai: "Few people in those comfortable years suspected that the sea itself was keeping an account of us. While ships crossed it on schedule and holiday crowds admired it from the pier, something beneath the surface was measuring our harbours with a patience we had never thought to imagine, much as a burglar studies a house whose owners are away at dinner.",
+    humanFirst: false,
+    source: "H. G. Wells, The War of the Worlds (1898)",
+    note: "Wells writes one enormous sentence with a semicolon in the middle. Long, winding sentences feel “old and human”, but length is easy to imitate. The AI text simply chose shorter ones this time; ask it for a 70-word sentence and it will produce one."
+  },
+  {
+    human: "“Nice? It’s the only thing,” said the Water Rat solemnly, as he leant forward for his stroke. “Believe me, my young friend, there is nothing—absolute nothing—half so much worth doing as simply messing about in boats. Simply messing,” he went on dreamily: “messing—about—in—boats; messing——”",
+    ai: "“Sensible? It’s the only sensible thing there is,” said the Hedgehog, settling deeper into the leaves. “Take it from me, there is nothing, nothing whatever, to compare with a long afternoon of doing no good to anybody. Just lying,” he added, already half asleep, “lying about, in the sun, and letting the world get on with it.”",
+    humanFirst: true,
+    source: "Kenneth Grahame, The Wind in the Willows (1908)",
+    note: "Look at Grahame’s punctuation: dashes that trail off as the Rat drifts into a daydream, and the odd phrase “absolute nothing”. Small irregularities like these are more typical of people, but they are a hint, not proof. An AI told to “add quirks” will add them."
+  },
+  {
+    human: "I went to the woods because I wished to live deliberately, to front only the essential facts of life, and see if I could not learn what it had to teach, and not, when I came to die, discover that I had not lived.",
+    ai: "I gave up my watch for a season because I wished to learn what an hour was when nobody was counting it. I found that the morning is long to a man who is not hurrying through it, and that most of what I had called being busy was only the fear of sitting still.",
+    humanFirst: false,
+    source: "Henry David Thoreau, Walden (1854)",
+    note: "The AI text is neat: a clear claim, a balanced sentence, a quotable ending. Thoreau’s sentence is stranger (“to front only the essential facts”). Very polished, very quotable writing is a weak signal of AI, but good human writers polish too."
+  },
+  {
+    human: "“You see, but you do not observe. The distinction is clear. For example, you have frequently seen the steps which lead up from the hall to this room.” “Frequently.” “How often?” “Well, some hundreds of times.” “Then how many are there?” “How many? I don’t know.”",
+    ai: "“You listen, my dear fellow, but you do not hear. Our visitor told us three times that she had come straight from the station.” “She did.” “And yet there was fresh clay on her boots, and there is no clay between here and the station.” “I confess I noticed nothing.” “No. You were occupied with what she said. I was occupied with what she forgot to hide.”",
+    humanFirst: true,
+    source: "Arthur Conan Doyle, A Scandal in Bohemia (1891)",
+    note: "The AI text has no connection to any real Holmes story. It has absorbed how a Holmes scene works (a calm claim, a puzzled friend, a small physical clue) and produced a new one. Nothing was copied; the pattern was."
+  },
+  {
+    human: "Dark spruce forest frowned on either side the frozen waterway. The trees had been stripped by a recent wind of their white covering of frost, and they seemed to lean towards each other, black and ominous, in the fading light. A vast silence reigned over the land.",
+    ai: "The river had stopped moving weeks ago, and the hills on both banks stood over it like men around a grave. Nothing stirred on the ice. The cold was no longer weather but a presence, patient and without malice, that waited for any living thing to make a mistake.",
+    humanFirst: false,
+    source: "Jack London, White Fang (1906)",
+    note: "London writes “on either side the frozen waterway”, with no “of”. That is how some people wrote in 1906, and it reads like a slip today. Tiny dated details can point to a real person from a real time. They are also the first thing a careful faker would add."
+  }
+];
+
+/* Mission 2: toy next-word tables. Each node: [word, weight, nextNode].
+   nextNode null = the sentence ends. Weights are invented for the toy. */
+DATA.predict = [
+  {
+    start: "The cat sat on the",
+    nodes: {
+      s: [["mat", 50, "c"], ["sofa", 22, "c"], ["windowsill", 14, "c"], ["keyboard", 9, "k"], ["moon", 5, "m"]],
+      c: [["and", 45, "c2"], ["⏹", 35, null], ["while", 20, "w"]],
+      c2: [["purred", 40, null], ["slept", 30, null], ["watched", 20, "wt"], ["judged", 10, "wt"]],
+      wt: [["the", 60, "wo"], ["me", 30, null], ["everyone", 10, null]],
+      wo: [["birds", 50, null], ["rain", 30, null], ["neighbours", 15, null], ["universe", 5, null]],
+      w: [["it", 60, "wi"], ["I", 40, "w3"]],
+      wi: [["rained", 60, null], ["snowed", 30, null], ["thundered", 10, null]],
+      w3: [["worked", 50, null], ["cooked", 30, null], ["panicked", 20, null]],
+      k: [["and", 50, "k1"], ["again", 30, null], ["⏹", 20, null]],
+      k1: [["deleted", 40, "k2"], ["typed", 35, "k3"], ["purred", 25, null]],
+      k2: [["everything", 50, null], ["my", 50, "k4"]],
+      k4: [["homework", 60, null], ["essay", 30, null], ["password", 10, null]],
+      k3: [["nonsense", 50, null], ["“asdfgh”", 30, null], ["poetry", 20, null]],
+      m: [["and", 50, "m1"], ["⏹", 50, null]],
+      m1: [["waved", 40, null], ["glowed", 30, null], ["meowed", 30, null]]
+    }
+  },
+  {
+    start: "The capital of Australia is",
+    fact: "The capital of Australia is Canberra. In this toy, “Sydney” gets the highest number because the bigger, more famous city appears next to the word “Australia” more often. The predictor is not looking anything up. It continues with what usually comes next, and then carries on just as fluently whichever word it picked.",
+    nodes: {
+      s: [["Sydney", 46, "x"], ["Canberra", 41, "x"], ["Melbourne", 9, "x"], ["beautiful", 3, null], ["kangaroo", 1, null]],
+      x: [["⏹", 55, null], [",", 45, "x2"]],
+      x2: [["famous", 40, "f"], ["known", 35, "f"], ["home", 25, "h"]],
+      f: [["for", 100, "f2"]],
+      f2: [["beaches", 35, null], ["parliament", 30, null], ["museums", 20, null], ["spiders", 15, null]],
+      h: [["to", 100, "h2"]],
+      h2: [["parliament", 50, null], ["millions", 30, null], ["kangaroos", 20, null]]
+    }
+  },
+  {
+    start: "My favourite thing about weekends is",
+    nodes: {
+      s: [["sleeping", 40, "s1"], ["the", 30, "t"], ["having", 20, "h"], ["nothing", 10, null]],
+      s1: [["late", 60, "s2"], ["in", 30, "s2"], ["forever", 10, null]],
+      s2: [["and", 50, "s3"], ["⏹", 50, null]],
+      s3: [["eating", 40, "s4"], ["ignoring", 35, "s5"], ["playing", 25, "s6"]],
+      s4: [["pancakes", 50, null], ["breakfast", 30, null], ["cereal", 20, null]],
+      s5: [["alarms", 50, null], ["homework", 30, null], ["everyone", 20, null]],
+      s6: [["games", 60, null], ["football", 25, null], ["guitar", 15, null]],
+      t: [["freedom", 40, null], ["silence", 30, null], ["food", 20, null], ["chaos", 10, null]],
+      h: [["time", 60, "h2"], ["no", 40, "h3"]],
+      h2: [["for", 70, "h4"], ["alone", 30, null]],
+      h4: [["friends", 40, null], ["games", 35, null], ["myself", 25, null]],
+      h3: [["plans", 50, null], ["homework", 35, null], ["alarm", 15, null]]
+    }
+  },
+  {
+    start: "In my game, the player must",
+    nodes: {
+      s: [["collect", 35, "c"], ["escape", 30, "es"], ["build", 20, "b"], ["befriend", 10, "bf"], ["become", 5, "bc"]],
+      c: [["coins", 50, "c2"], ["keys", 25, "c2"], ["cheese", 15, "c2"], ["regrets", 10, "c2"]],
+      c2: [["to", 50, "c3"], ["before", 30, "c4"], ["⏹", 20, null]],
+      c3: [["unlock", 50, "c5"], ["upgrade", 30, "c5"], ["feed", 20, "c6"]],
+      c5: [["doors", 40, null], ["pets", 30, null], ["wings", 20, null], ["Tuesday", 10, null]],
+      c6: [["dragons", 50, null], ["neighbours", 30, null], ["itself", 20, null]],
+      c4: [["midnight", 50, null], ["lunch", 30, null], ["respawning", 20, null]],
+      es: [["the", 60, "es2"], ["from", 40, "es3"]],
+      es2: [["lava", 40, null], ["maze", 30, null], ["tutorial", 20, null], ["homework", 10, null]],
+      es3: [["prison", 40, null], ["school", 30, null], ["zombies", 20, null], ["gravity", 10, null]],
+      b: [["a", 70, "b2"], ["bridges", 30, null]],
+      b2: [["tower", 40, null], ["base", 30, null], ["rocket", 20, null], ["friendship", 10, null]],
+      bf: [["a", 50, "bf2"], ["the", 50, "bf3"]],
+      bf2: [["dragon", 50, null], ["robot", 30, null], ["cloud", 20, null]],
+      bf3: [["boss", 50, null], ["shopkeeper", 30, null], ["lava", 20, null]],
+      bc: [["the", 60, "bc2"], ["a", 40, "bc3"]],
+      bc2: [["king", 40, null], ["boss", 30, null], ["floor", 20, null], ["tutorial", 10, null]],
+      bc3: [["legend", 50, null], ["chicken", 30, null], ["cloud", 20, null]]
+    }
+  }
+];
+
+/* Mission 3: answers keyed by which blocks are on: Context, Format, Limits (C F L -> "101").
+   Every answer was written by an AI model in response to exactly that prompt. */
+DATA.builder = [
+  {
+    id: "recursion",
+    label: "Explain a coding idea",
+    task: "Explain recursion.",
+    blocks: {
+      c: "I’m 17. I know basic Python (loops, functions, if) and I have never seen recursion before.",
+      f: "Use one everyday analogy, then one short code example, then one question to check I understood.",
+      l: "Keep it under 120 words. Don’t use a technical term without explaining it."
+    },
+    answers: {
+      "000": {
+        text: "Recursion is a fundamental concept in computer science in which a function calls itself, either directly or indirectly, in order to solve a problem. A recursive solution typically consists of two components: a base case, which terminates the recursion, and a recursive case, which reduces the problem to a smaller instance of itself. Recursion is widely used in algorithms such as tree traversal, divide-and-conquer sorting (for example merge sort and quicksort), backtracking and dynamic programming. Each call is placed on the call stack, and excessive depth can lead to a stack overflow. Recursion can often be converted to iteration, and some languages apply tail-call optimisation to",
+        more: "The answer continues for about 300 more words: Fibonacci, complexity analysis, a comparison with loops.",
+        why: "Nothing in it is wrong. But the AI had to guess who is asking, so it wrote for everyone at once: a textbook definition, six terms you may not know, and no end in sight."
+      },
+      "100": {
+        text: "Since you already know loops and functions, here is the one new idea: a function is allowed to call itself. That is recursion.\n\nIt sounds as if it would run forever, so every recursive function needs two parts. First, a stopping rule (programmers call it the base case): a version of the problem so small that the answer is obvious. Second, a step that makes the problem a little smaller and hands it back to the same function.\n\nFor example, to count down from 5 you print 5 and then ask the same function to count down from 4, and so on until you reach 0, where you stop. A loop repeats by going round; recursion repeats by going deeper and then coming back out. In Python it looks like",
+        more: "The answer continues for about 200 more words with two code examples.",
+        why: "The level is right now: it starts from what you know and explains its one technical term. It is still long and shapeless, because you didn’t say what shape you wanted."
+      },
+      "010": {
+        text: "Analogy: nesting dolls. To find the smallest doll you open one and find another inside; you repeat the same action until you reach a doll that doesn’t open.\n\nCode:\n\ndef factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)\n\nHere the function invokes itself with a decremented argument until the base case n == 0 terminates the recursion and the call stack unwinds.\n\nCheck: what is the base case in this function, and what would happen without it?",
+        why: "You got the three parts you asked for. But the explanation under the code is written for someone who already knows the words “base case” and “call stack”. The shape is right; the level is a guess."
+      },
+      "001": {
+        text: "Recursion is when a function solves a problem by calling itself on a smaller version of the same problem. Each call makes the problem smaller, until it reaches a case so simple that it can answer straight away. That simple case is called the base case. Then the answers are passed back, one call at a time, to build the final result. Without a base case, the function would call itself forever.",
+        why: "Short and clean, and the one term is explained. It is also abstract: no example, no picture, nothing to try. Limits cut the padding, but they can’t add what you didn’t ask for."
+      },
+      "110": {
+        text: "Analogy: you are in a long queue and want to know your position. You ask the person in front; they don’t know either, so they ask the person in front of them. This goes on until the person at the very front says “one”. Then the answers travel back down the line: “two”, “three”, and so on until one reaches you.\n\nCode, using only things you know:\n\ndef countdown(n):\n    # stopping rule\n    if n == 0:\n        print(\"Go!\")\n        return\n    print(n)\n    # same job, smaller number\n    countdown(n - 1)\n\nThe function calls itself with a smaller number each time. The if block is the stopping rule (programmers call it the base case); without it the calls would never end. A loop could do this job too. Recursion becomes worth it when a problem contains smaller copies of itself, such as folders inside folders, or a family tree, or a maze where every junction is a smaller maze.\n\nCheck: what does countdown(3) print? And what happens if you delete the if block?",
+        why: "Right level and right shape. It runs a little long and wanders off into folders and mazes at the end, because nothing told it where to stop."
+      },
+      "101": {
+        text: "You know a function can call other functions. Recursion is when it calls itself. To stop that going on forever, it needs a stopping rule: a case so small that the answer is obvious. Every other call just shrinks the problem slightly and passes it on.\n\nExample: countdown(3) prints 3 and calls countdown(2), which prints 2 and calls countdown(1), and so on. countdown(0) is the stopping rule, so it prints “Go!” and calls nothing. It works like a loop, except the repeating happens by the function asking itself for help with a smaller job.",
+        why: "Pitched at you and tight. It chose its own shape, though: one block of prose, no code you could run, no question to test yourself with."
+      },
+      "011": {
+        text: "Analogy: nesting dolls. Open one, find a smaller one, repeat until one doesn’t open.\n\nCode:\n\ndef factorial(n):\n    if n == 0:\n        return 1\n    return n * factorial(n - 1)\n\nThe function calls itself with a smaller number each time. n == 0 is the base case: the point where it stops calling itself and returns an answer directly.\n\nCheck: what does factorial(3) return, step by step?",
+        why: "Tidy, short, in three parts, and the term is explained. It still assumes you know what a factorial is. The AI can’t know that you don’t unless you tell it."
+      },
+      "111": {
+        text: "Analogy: you are in a long queue and want to know your position. You ask the person ahead; they ask the person ahead of them; the person at the front says “one”, and the answers come back down the line: two, three, four… you.\n\ndef countdown(n):\n    # stopping rule\n    if n == 0:\n        print(\"Go!\")\n        return\n    print(n)\n    # same job, smaller number\n    countdown(n - 1)\n\nThat is recursion: a function that calls itself on a smaller version of the job, plus a stopping rule (programmers call it the base case) so that it ends.\n\nCheck: what does countdown(2) print, line by line?",
+        why: "Same AI, same question. The difference is entirely in what you told it: who you are, what shape you want, and where to stop."
+      }
+    }
+  },
+  {
+    id: "roblox",
+    label: "Get a game idea",
+    task: "Give me an idea for a Roblox game.",
+    blocks: {
+      c: "I’m a beginner in Roblox Studio and I work alone. I can make parts, write basic scripts and set up a leaderboard. I have two weekends.",
+      f: "Give 3 ideas as a list. For each: a name, a one-sentence pitch, and the hardest part to build.",
+      l: "No combat, no paid assets, and it must be fun to play alone."
+    },
+    answers: {
+      "000": {
+        text: "Here are some ideas for a Roblox game:\n\n1. Obby (obstacle course): players jump through increasingly difficult stages.\n2. Tycoon: players build and upgrade a business to earn money.\n3. Simulator: players click to collect a resource, sell it, and buy upgrades and pets.\n4. Roleplay: players take on jobs and live in a city.\n5. Tower defence: players place units to stop waves of enemies.\n6. Horror: players explore a map and escape a monster.\n7. Fighting game: players battle each other with",
+        more: "The list continues to 15 genres, followed by general tips on updates and monetisation.",
+        why: "A list of genres that already exist. It isn’t wrong; it is the average of everything anyone might mean by this question."
+      },
+      "100": {
+        text: "Since you are working alone, are new to Studio and have two weekends, I would go small and finishable: a “Lights Out” obby.\n\nThe course is in the dark, and each checkpoint the player reaches switches on the lights for the stage behind them, so the map slowly reveals itself. You already have what it needs: parts for the platforms, a basic script for the checkpoints, and your leaderboard to show stages cleared.\n\nWeekend one: build ten stages and get the checkpoints working. Weekend two: add the lighting trick, test it with a friend, and fix the jumps that feel unfair. If you have time left, show each player’s best time on the leaderboard so people can race.\n\nWant me to break weekend one into steps?",
+        why: "One idea, sized to your skills and your two weekends, with a plan. Telling it who you are turned a list of genres into advice."
+      },
+      "010": {
+        text: "1. Sky Kingdoms. Factions fight for floating islands in 20-player battles. Hardest part: server-side combat and matchmaking.\n\n2. Pet Empire Tycoon. Hatch, trade and evolve pets to build the richest zoo. Hardest part: a trading system with saved player data.\n\n3. Midnight Mansion. A co-op horror game where four players escape a monster. Hardest part: monster pathfinding and animation.",
+        why: "Exactly the format you asked for, and three games a small studio would need months to make. The shape is perfect; the content is for someone else."
+      },
+      "001": {
+        text: "How about a delivery game? The player runs a small courier service on an island: pick up a parcel, find the right house, and deliver it. It plays well alone, needs no combat, and can be built entirely from free basic parts.\n\nYou could add upgrades such as a faster bike or a bigger bag, and unlock new districts of the island as the player earns coins.\n\nOther directions that fit the same rules: a relaxing fishing game, a parkour course, or a puzzle game about steering coloured lasers with mirrors.",
+        why: "The limits did their job: nothing here breaks your rules. But it doesn’t know how much you can build, so upgrades, districts and laser puzzles all sound equally easy."
+      },
+      "110": {
+        text: "1. Lights Out Obby. An obstacle course in the dark where each checkpoint lights up the stage behind you. Hardest part: switching the lights for one player only, so that one person’s progress doesn’t light the map for everyone.\n\n2. Parcel Dash. Deliver parcels to the right doors around a small town, with your leaderboard counting deliveries. Hardest part: picking a random house and showing the player where it is.\n\n3. Sword Duel Arena. Quick one-on-one sword fights with a win counter on the leaderboard. Hardest part: hits that feel fair, and it needs other players online to be any fun.\n\nAll three are sized for one beginner and two weekends. I would start with the first.",
+        why: "Right size, right shape. The third idea is a fighting game that needs other players. You never said that was a problem, so the AI couldn’t know."
+      },
+      "101": {
+        text: "Build “Lights Out”, a single-player obby in the dark. Each checkpoint you touch switches on the lights for the stage you have just finished, so the course is revealed as you go.\n\nIt fits your limits: no combat, only free basic parts, and it is fun alone. It also fits your skills: parts for the platforms, one touch script reused for every checkpoint, and your leaderboard to show the stage number.\n\nWeekend one: ten stages plus checkpoints. Weekend two: the lighting, play-testing, and fixing unfair jumps.",
+        why: "A solid, realistic answer. You got one idea, though, with nothing to compare it against, because you didn’t ask for options."
+      },
+      "011": {
+        text: "1. Parcel Dash. Deliver parcels to the right houses around a small island. Hardest part: a saving system so that upgrades persist between sessions.\n\n2. Laser Garden. Rotate mirrors to guide a beam to its target in each puzzle room. Hardest part: calculating reflections with raycasting.\n\n3. Cloud Fisher. Fish from a floating island and fill a collection book. Hardest part: a weighted random loot table plus an inventory screen.",
+        why: "All three obey your rules and your format. Look at the “hardest part” lines, though: saved data, raycasting, inventory screens. It doesn’t know you’re a beginner."
+      },
+      "111": {
+        text: "1. Lights Out Obby. A course in the dark; each checkpoint lights the stage behind you. Hardest part: making the lights switch only for the player who touched the checkpoint.\n\n2. Parcel Dash. Deliver parcels to the right door around a tiny town; the leaderboard counts deliveries. Hardest part: choosing a random house and pointing the player to it.\n\n3. Colour Floor. Tiles change colour; stand on the safe colour before the others drop away. Hardest part: the round loop (pick a colour, wait, drop the tiles, reset).\n\nAll three work solo, use only basic parts, and fit two weekends. Start with the first: it reuses one script for every checkpoint.",
+        why: "Three ideas you could actually finish, each with an honest warning. Compare this with the bare question: it is the same AI on the same day."
+      }
+    }
+  }
+];
+
+/* Mission 4: answers with planted errors. bad: true marks a planted error. */
+DATA.spot = [
+  {
+    kind: "answer",
+    q: "When was the web invented? Give me a source.",
+    segs: [
+      { t: "The World Wide Web was proposed by Tim Berners-Lee in 1989, while he was working at CERN." },
+      { t: "The first website went live in 1995.", bad: true,
+        why: "Wrong date. The first website was online at CERN by 1991; 1995 is four years late. The sentence has the same calm tone as the true ones around it.",
+        check: "A single fact like a date takes seconds to check: look it up in a second, independent place (CERN’s own history page, an encyclopedia)." },
+      { t: "The web is not the same thing as the internet: the internet is the network of connected computers, and the web is a system of linked pages that runs on top of it." },
+      { t: "CERN released the web’s software for anyone to use freely in 1993, which helped it spread quickly." },
+      { t: "Source: Hartmann, J. & Olsen, P. (2004). “Origins of the Hypertext Web.” Nature, 428, 112–115.", bad: true,
+        why: "This reference was invented for this exercise in the way AI invents them: a real journal, believable names, tidy page numbers. Made-up sources are one of the most common AI errors, and they look exactly like real ones.",
+        check: "Search for the exact title in quotation marks. A real paper shows up on the journal’s site or in a library catalogue. If nothing matches, treat it as fiction." }
+    ]
+  },
+  {
+    kind: "answer",
+    q: "A jacket costs 80. It is 20% off, and then I get another 10% off at the till. What do I pay?",
+    segs: [
+      { t: "First discount: 20% of 80 is 16, so the price drops to 64." },
+      { t: "Second discount: 10% of 64 is 6.40, so you pay 57.60." },
+      { t: "In total you have saved 30%, because 20% + 10% = 30%.", bad: true,
+        why: "You saved 22.40 out of 80, which is 28%. The second discount applies to the already reduced price, so the percentages don’t simply add. The steps above were right, and the summary contradicts them.",
+        check: "Redo the last step yourself: 80 − 57.60 = 22.40, and 22.40 ÷ 80 = 0.28. With calculations, never trust the summary more than the working." },
+      { t: "The order of the two discounts doesn’t matter: 10% first and then 20% gives the same final price.",
+        note: "This one sounds suspicious, but it is true: 80 × 0.9 × 0.8 and 80 × 0.8 × 0.9 are both 57.60. Doubting it was reasonable. Checking is how you find out." }
+    ]
+  },
+  {
+    kind: "answer",
+    q: "I need a quote about not giving up for my presentation.",
+    segs: [
+      { t: "A famous one: “Insanity is doing the same thing over and over again and expecting different results.” — Albert Einstein", bad: true,
+        why: "There is no record of Einstein saying or writing this. The line turns up in print in the early 1980s, decades after his death in 1955. Famous names attract quotes they never said, and AI repeats the popular version.",
+        check: "Search the quote together with the word “misattributed”, or look for the original book, letter or speech. No original source means no quote." },
+      { t: "Einstein published his general theory of relativity in 1915," },
+      { t: "and received the 1921 Nobel Prize in Physics for it.", bad: true,
+        why: "He did receive the 1921 Nobel Prize in Physics, but for explaining the photoelectric effect, not for relativity. This is the hardest kind of error: a true fact with one wrong detail attached.",
+        check: "The Nobel Prize website lists every prize with its official reason. For facts about awards, dates and records, go to whoever keeps the record." },
+      { t: "Another option: “I have not failed. I’ve just found 10,000 ways that won’t work”, often attributed to Thomas Edison.",
+        note: "Fine as written. The words “often attributed to” are doing honest work: the exact wording is doubtful, and the answer says so. Hedges like this are worth noticing, and worth asking for." }
+    ]
+  },
+  {
+    kind: "answer",
+    q: "In Roblox, how do I give a player 10 coins when they touch a part?",
+    segs: [
+      { t: "Roblox scripts are written in Luau, a language based on Lua." },
+      { t: "Put a Script inside the part and connect a function to the part’s Touched event." },
+      { t: "local player = game.Players:GetPlayerFromCharacter(hit.Parent)", code: true },
+      { t: "if player then player.leaderstats.Coins.Value += 10 end", code: true },
+      { t: "part:SetTouchCooldown(1)  -- stops coins being added many times per touch", code: true, bad: true,
+        why: "There is no SetTouchCooldown method. The name is exactly what such a method would be called, which is why the AI “remembers” it. The real fix is a few lines of your own (a so-called debounce: a variable that blocks repeat touches for a second).",
+        check: "Look the name up in the official documentation, or just run the code: an invented method fails immediately with an error. Code is the easiest AI output to verify, because you can test it." },
+      { t: "Roblox Studio is free to download, and has been since the platform launched in 2012.", bad: true,
+        why: "Studio is free, but Roblox launched in 2006, not 2012. The error hides in the second half of a sentence whose first half is true.",
+        check: "Does this detail matter for what you’re doing? Here it doesn’t, and you could ignore it. In a school report it would matter, and one search would fix it." }
+    ]
+  },
+  {
+    kind: "privacy",
+    q: "Different question. Whatever you type into an AI chat goes to a company’s servers and may be stored. Which of these would you keep out?",
+    segs: [
+      { t: "My essay draft about climate change" },
+      { t: "My email password, so that it can “check my account”", bad: true,
+        why: "Never. A chat assistant doesn’t need your password for anything, and neither does anyone who asks for it in a chat.",
+        check: "" },
+      { t: "My level in maths and the topics I find hard" },
+      { t: "A photo of my passport, to “confirm my age”", bad: true,
+        why: "Document numbers and scans are exactly what identity thieves want. Keep them out of any chat.",
+        check: "" },
+      { t: "Screenshots of a friend’s private messages, to ask what they “really mean”", bad: true,
+        why: "This is someone else’s privacy, and they didn’t agree to share it. Describe the situation in your own words without names instead.",
+        check: "" },
+      { t: "The error message my code shows",
+        note: "Fine to share, and very useful. Glance through it first, though: error logs sometimes contain keys, tokens or file paths with your full name." },
+      { t: "My home address and the hours when nobody is in", bad: true,
+        why: "Nothing an AI can help you with requires this. A rough rule: if you wouldn’t write it on a postcard, don’t type it into a chat.",
+        check: "" }
+    ]
+  }
+];
+
+/* Mission 5: feed simulator. */
+DATA.feed = {
+  topics: ["Games", "Music", "Sport", "Science", "Comedy", "Friends", "Cooking", "Drama"],
+  people: [
+    { id: "mila", name: "Mila, 16", plan: 10, control: 0, likes: [1, 4, 5, 0, 3, 6, 2],
+      scene: "It is 21:00. Mila opens the app “for ten minutes” before finishing her homework.",
+      over: function (m) { return "Homework started at " + clock(21 * 60 + m) + " instead of 21:10."; },
+      ok: "Homework started more or less when she meant it to." },
+    { id: "jonas", name: "Jonas, 17", plan: 25, control: 0.05, likes: [0, 2, 4, 3, 1, 5, 6],
+      scene: "Jonas is on a 25-minute bus ride home and opens the app to pass the time.",
+      over: function (m) { return "He looked up " + (m - 25) + " minutes after his stop."; },
+      ok: "He got off at his stop." },
+    { id: "ari", name: "Ari, 17", plan: 15, control: -0.04, likes: [4, 0, 1, 5, 3, 6, 2],
+      scene: "It is 00:30 and Ari can’t sleep. “Fifteen minutes, then I’ll put the phone down.”",
+      over: function (m) { return "Phone down at " + clock(30 + m) + ". The alarm is set for 06:45."; },
+      ok: "Phone down at about the time planned." }
+  ]
+};
+
+/* Mission 6: dilemmas. No option is marked right or wrong. */
+DATA.dilemmas = [
+  {
+    title: "The essay is due tomorrow",
+    scene: "It is 22:00. A 500-word essay is due in the morning and you haven’t started.",
+    options: [
+      { t: "Ask the AI to write it and hand that in.",
+        r: "It is done in five minutes. You learn nothing about the topic, the text sounds like nobody in particular, and if someone asks you to explain the second paragraph, you can’t. Whether anyone notices is beside the point: for the next essay you are exactly where you started." },
+      { t: "Ask the AI for an outline, then write it yourself.",
+        r: "You skip the blank-page panic and still do the writing. The risk is that the structure isn’t yours: three people in your class may hand in the same five-paragraph skeleton. Changing the outline before you start helps." },
+      { t: "Write a rough draft, then ask the AI what is weak.",
+        r: "The slowest start of the four, and the only one where the ideas are yours from the first line. The AI is doing what a good editor does. You go to bed later and you could defend every sentence." },
+      { t: "No AI tonight.",
+        r: "A completely fair choice, and for an exam-style essay probably the best practice. You lose a second pair of eyes on your draft, which a friend or a re-read in the morning can replace." }
+    ]
+  },
+  {
+    title: "Stuck on a maths problem",
+    scene: "Problem 7 of 10. You have tried twice and you get a different wrong answer each time.",
+    options: [
+      { t: "Ask for the full solution.",
+        r: "You see how it is done, and it feels like understanding. The test is problem 8: if you can do it alone, fine. If not, you watched someone else ride the bike." },
+      { t: "Ask only for a hint about the next step.",
+        r: "It takes longer and it is more annoying. It is also the closest thing to having a good tutor: you still do the thinking, you just don’t stay stuck." },
+      { t: "Finish it your way, then ask the AI to check your working.",
+        r: "A strong use: it can often point to the exact line where things went wrong. Keep in mind that AI also makes calculation mistakes and states them confidently, so check its check." },
+      { t: "Ask for a similar problem, solved, and then do yours.",
+        r: "You get the method without getting your answer. This is how worked examples in textbooks are meant to be used." }
+    ]
+  },
+  {
+    title: "The application letter",
+    scene: "A university asks for a one-page letter: why this course, why you.",
+    options: [
+      { t: "Let the AI write the letter from a few facts about you.",
+        r: "You get a smooth, confident page that could be about anyone. Admissions staff read hundreds of these, and the generic ones blur together. The letter’s whole job is to sound like you." },
+      { t: "Write it yourself and ask the AI to fix the grammar only.",
+        r: "Your voice stays; your mistakes go. Say “grammar only” explicitly, though, or it will quietly rewrite your best sentences into average ones." },
+      { t: "Ask the AI to interview you first, then write the letter yourself.",
+        r: "Ten questions about what you built, what went wrong and what you would do differently can dig up material you didn’t know you had. The writing is still yours." }
+    ]
+  },
+  {
+    title: "The script that doesn’t work",
+    scene: "Your game script throws an error. You have been staring at it for twenty minutes.",
+    options: [
+      { t: "Paste the error, take the fixed code, move on.",
+        r: "The game works again. So does this bug, next week, in a slightly different form, and you still won’t know why. Fine when you are short of time; expensive as a habit." },
+      { t: "Ask the AI to explain the error, then fix it yourself.",
+        r: "Slower today. But error messages repeat, and after a few rounds of this you start reading them without help. That skill is most of what debugging is." },
+      { t: "Ask for the fix and a line-by-line explanation of what changed.",
+        r: "A good middle path, as long as you really read the explanation. An honest test: close the chat and explain the fix out loud in two sentences." }
+    ]
+  },
+  {
+    title: "A fact that looks off",
+    scene: "Group project. A teammate adds a paragraph with an impressive statistic and a source. The text smells of AI, and you can’t find the source.",
+    options: [
+      { t: "Leave it. It’s their part.",
+        r: "The least awkward option today. Your name is on the whole project, though, and if the number is invented, it is invented under your name too." },
+      { t: "Look for the source yourself, quietly.",
+        r: "Ten minutes of work. Either you find it and relax, or you don’t and now you know. You have also done your teammate’s checking for them, which doesn’t change what they do next time." },
+      { t: "Ask your teammate where the number comes from.",
+        r: "Slightly uncomfortable and usually fine. “I couldn’t find this source, can you send the link?” is a normal question. Most people who paste AI text don’t know it can invent sources." }
+    ]
+  },
+  {
+    title: "After an argument",
+    scene: "It is late. You have had a stupid argument with a friend and you can’t stop replaying it.",
+    options: [
+      { t: "Talk it through with an AI.",
+        r: "It can help to put a mess of thoughts into words, and it will always be patient and available. It also doesn’t know you or your friend, and it tends to agree with whoever is typing. Keep your friend’s private details out of it." },
+      { t: "Ask the AI to help word a message to your friend.",
+        r: "Useful if you know what you want to say and can’t find a calm way to say it. If the message stops sounding like you, your friend will hear that. Edit it until it does." },
+      { t: "Message the friend in your own words.",
+        r: "Clumsy and real. A slightly awkward message from you usually lands better than a perfect one from nobody." },
+      { t: "Sleep on it.",
+        r: "Often the most effective option and the least satisfying one. Things usually look smaller in the morning. For something that keeps weighing on you, a person you trust is better than any chat." }
+    ]
+  }
+];
+
+DATA.ruleIdeas = [
+  "I write the first draft myself. AI comes in after.",
+  "I ask for a hint before I ask for the answer.",
+  "If I can’t explain it, I don’t hand it in.",
+  "I check every fact, quote and link before I use it.",
+  "Nothing private about me or anyone else goes into a chat.",
+  "When I use AI for school work, I can say exactly what it did."
+];
+
+/* "Try it yourself" prompts: work in any AI assistant. */
+DATA.tryit = {
+  m1: { text: "Do this in any AI assistant you can open. Pick an author or YouTuber whose style you know well. Before you read the answer, decide what you expect it to get right and wrong.",
+        prompt: "Write a 60-word paragraph about waiting for a bus, in the style of [an author I know well]. Then list three specific features of that style that you imitated." },
+  m2: { text: "Ask the same thing twice, in two separate new chats, and compare. If the answers differ, you have just seen the randomness dial at work.",
+        prompt: "Finish this sentence in five different ways, from the most predictable to the most surprising: “The best thing about weekends is…”" },
+  m3: { text: "Run your assembled prompt in any assistant. Then delete one block and run it again in a new chat. Which block made the biggest difference?", prompt: "" },
+  m4: { text: "Choose a topic you know well, so that you can judge the answer. Then check every source it gives you.",
+        prompt: "Give me three sources (title, author, year) about [a topic I know well]. For each one, tell me how confident you are that it really exists, and how I could check." },
+  m5: { text: "No AI needed for this one. Open the screen-time page in your phone’s settings and look at yesterday. Which app got the most minutes? Was that the plan when you opened it? If you want an explanation to go with it, here is a prompt.",
+        prompt: "Explain how a recommendation algorithm decides what to show me next, using a short-video app as the example. Then list the settings I can usually change myself to make my feed work more for me." },
+  m6: { text: "Take a paragraph you wrote yourself, for school or anything else, and try the “editor, not author” way of working.",
+        prompt: "I’m going to paste a paragraph I wrote. Don’t rewrite it. Tell me the two weakest sentences, and ask me one question about each that would help me improve it myself.\n\n[paste your paragraph here]" }
+};
+
+DATA.missions = [
+  { id: "m1", n: 1, title: "Who wrote this?", time: "5 min", blurb: "Six pairs of texts. One by a human, one by an AI." },
+  { id: "m2", n: 2, title: "The next word", time: "5 min", blurb: "Run a toy text predictor and turn its randomness dial." },
+  { id: "m3", n: 3, title: "Build a prompt", time: "10 min", blurb: "Add blocks to a question and watch the answer change." },
+  { id: "m4", n: 4, title: "Catch the fabrication", time: "10 min", blurb: "Confident answers with errors hidden inside. Find them." },
+  { id: "m5", n: 5, title: "The feed algorithm", time: "10 min", blurb: "You run the recommendation system. Someone else scrolls." },
+  { id: "m6", n: 6, title: "Help or shortcut?", time: "10 min", blurb: "Six situations, no right answers. Write your own rules." }
+];
+
+function clock(mins) {
+  mins = ((mins % 1440) + 1440) % 1440;
+  var h = Math.floor(mins / 60), m = mins % 60;
+  return (h < 10 ? "0" : "") + h + ":" + (m < 10 ? "0" : "") + m;
+}
+/* ===== App. No network calls, no external files. ===== */
+(function () {
+  "use strict";
+
+  /* ---------- tiny DOM helper ---------- */
+  function add(e, c) {
+    if (c == null || c === false) return;
+    if (Array.isArray(c)) { c.forEach(function (x) { add(e, x); }); return; }
+    if (typeof c === "string" || typeof c === "number") { e.appendChild(document.createTextNode(String(c))); return; }
+    e.appendChild(c);
+  }
+  function h(tag, attrs) {
+    var e = document.createElement(tag), k, v, i;
+    if (attrs) {
+      for (k in attrs) {
+        v = attrs[k];
+        if (v == null || v === false) continue;
+        if (k === "class") e.className = v;
+        else if (k.slice(0, 2) === "on") e.addEventListener(k.slice(2), v);
+        else e.setAttribute(k, v === true ? "" : v);
+      }
+    }
+    for (i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function btn(label, onclick, cls, attrs) {
+    var a = attrs || {};
+    a.type = "button"; a["class"] = "btn " + (cls || ""); a.onclick = onclick;
+    return h("button", a, label);
+  }
+
+  /* ---------- state and storage ---------- */
+  var KEY = "aiu.v1";
+  var storageOK = true;
+  function fresh() {
+    return { v: 1, intro: null, done: {}, m1: [], m2: { runs: 0 }, m3: { seen: {} }, m4: [],
+             m5: { runs: 0, c: [false, false, false] }, m6: {}, kit: { prompts: [], rules: [] }, calm: null };
+  }
+  function strList(a, max) {
+    if (!Array.isArray(a)) return [];
+    return a.filter(function (x) { return typeof x === "string" && x.length > 0; })
+            .map(function (x) { return x.slice(0, 2000); }).slice(0, max);
+  }
+  function merge(o) {
+    var f = fresh(), k;
+    if (!o || typeof o !== "object") return f;
+    for (k in f) {
+      if (o[k] === undefined || o[k] === null) continue;
+      if (f[k] === null) { f[k] = o[k]; continue; }
+      if (typeof o[k] === typeof f[k] && Array.isArray(o[k]) === Array.isArray(f[k])) f[k] = o[k];
+    }
+    f.v = 1;
+    f.intro = (f.intro === "A" || f.intro === "B") ? f.intro : null;
+    f.calm = (f.calm === true || f.calm === false) ? f.calm : null;
+    f.m1 = f.m1.filter(function (x) { return x === "A" || x === "B"; }).slice(0, DATA.pairs.length);
+    f.m4 = f.m4.filter(function (x) { return x && typeof x === "object"; }).slice(0, DATA.spot.length);
+    if (typeof f.m2.runs !== "number") f.m2 = { runs: 0 };
+    if (!f.m3.seen || typeof f.m3.seen !== "object") f.m3 = { seen: {} };
+    if (typeof f.m5.runs !== "number" || !Array.isArray(f.m5.c)) f.m5 = { runs: 0, c: [false, false, false] };
+    var kit = (o.kit && typeof o.kit === "object") ? o.kit : {};
+    f.kit = { prompts: strList(kit.prompts, 40), rules: strList(kit.rules, 40) };
+    return f;
+  }
+  function load() {
+    try {
+      localStorage.setItem(KEY + ".t", "1");
+      localStorage.removeItem(KEY + ".t");
+      var s = localStorage.getItem(KEY);
+      if (s) return merge(JSON.parse(s));
+    } catch (e) { storageOK = false; }
+    return fresh();
+  }
+  var S = load();
+  function save() {
+    if (!storageOK) return;
+    try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; }
+  }
+  function exportCode() {
+    return "AIU1-" + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+  }
+  function importCode(code) {
+    code = String(code || "").replace(/\s+/g, "");
+    if (code.slice(0, 5) !== "AIU1-") return false;
+    try {
+      var o = JSON.parse(decodeURIComponent(escape(atob(code.slice(5)))));
+      if (!o || typeof o !== "object") return false;
+      S = merge(o); save(); applyCalm(); return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- calm mode ---------- */
+  function calmOn() {
+    if (S.calm === true || S.calm === false) return S.calm;
+    return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+  function applyCalm() {
+    document.documentElement.classList.toggle("calm", calmOn());
+    var b = document.getElementById("calmBtn");
+    if (b) { b.setAttribute("aria-pressed", calmOn() ? "true" : "false"); b.textContent = "Calm mode: " + (calmOn() ? "on" : "off"); }
+  }
+
+  /* ---------- shared pieces ---------- */
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function copyText(t, b) {
+    function ok() { b.textContent = "Copied ✓"; }
+    function fallback() {
+      var ta = h("textarea", { readonly: true, "class": "offscreen" });
+      ta.value = t; document.body.appendChild(ta); ta.select();
+      var good = false;
+      try { good = document.execCommand("copy"); } catch (e) { good = false; }
+      document.body.removeChild(ta);
+      if (good) ok(); else b.textContent = "Press and hold the text to copy";
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fallback);
+    else fallback();
+  }
+  function promptBox(text) {
+    var saved = S.kit.prompts.indexOf(text) >= 0;
+    var copyB = btn("Copy prompt", function () { copyText(text, copyB); }, "small");
+    var saveB = btn(saved ? "Saved in My kit ✓" : "Save to My kit", function () {
+      if (S.kit.prompts.indexOf(text) < 0) { S.kit.prompts.push(text); save(); }
+      saveB.textContent = "Saved in My kit ✓";
+    }, "small ghost");
+    return h("div", { "class": "prompt" }, h("div", { "class": "prompt-text" }, text), h("div", { "class": "row" }, copyB, saveB));
+  }
+  function tryIt(mid, promptOverride) {
+    var t = DATA.tryit[mid], p = promptOverride || t.prompt;
+    return h("section", { "class": "card try" },
+      h("h2", null, "Try it yourself"),
+      h("p", null, t.text),
+      p ? promptBox(p) : null);
+  }
+  function takeaway(lines) {
+    return h("section", { "class": "card take" }, h("h2", null, "What to take from this"),
+      h("ul", null, lines.map(function (l) { return h("li", null, l); })));
+  }
+  function doneBar(mid) {
+    var already = !!S.done[mid];
+    return h("div", { "class": "donebar" },
+      btn(already ? "Done ✓  Back to the map" : "Mark as done and go back to the map", function () {
+        S.done[mid] = true; save(); go("map");
+      }, "primary"));
+  }
+  function head(m) {
+    return h("header", { "class": "mhead" },
+      h("p", { "class": "kicker" }, "Mission " + m.n + " · about " + m.time),
+      h("h1", { tabindex: "-1" }, m.title));
+  }
+  function mission(id) { return DATA.missions.filter(function (m) { return m.id === id; })[0]; }
+  function richText(text) {
+    /* paragraphs; a block that starts with "def " is shown as code */
+    return text.split("\n\n").map(function (p) {
+      if (/^def /.test(p)) return h("pre", { "class": "code" }, p);
+      return h("p", { "class": "pre" }, p);
+    });
+  }
+
+  /* one human-vs-AI pair */
+  function pairView(pair, picked, onPick) {
+    var a = pair.humanFirst ? pair.human : pair.ai, b = pair.humanFirst ? pair.ai : pair.human;
+    var humanSide = pair.humanFirst ? "A" : "B";
+    function card(side, text) {
+      var isHuman = side === humanSide;
+      var c = h("div", { "class": "text-card" + (picked ? (isHuman ? " is-human" : " is-ai") : "") },
+        h("div", { "class": "text-label" }, "Text " + side,
+          picked ? h("span", { "class": "tag " + (isHuman ? "tag-h" : "tag-a") }, isHuman ? "Human" : "AI") : null,
+          picked === side ? h("span", { "class": "tag tag-you" }, "your pick") : null),
+        h("blockquote", null, text));
+      if (!picked) add(c, btn(side + " is the human", function () { onPick(side); }, "wide"));
+      return c;
+    }
+    return h("div", { "class": "pair" }, card("A", a), card("B", b));
+  }
+  function pairResult(pair, picked) {
+    var right = (picked === "A") === pair.humanFirst;
+    return h("div", { "class": "card reveal", role: "status" },
+      h("p", { "class": "verdict" }, right ? "Yes. That one is the human." : "That one was written by the AI."),
+      h("p", null, h("strong", null, "The human text: "), pair.source + "."),
+      h("p", null, h("strong", null, "The AI text: "), "written by an AI model asked for the same voice on a new subject."),
+      h("p", null, pair.note));
+  }
+
+  /* ---------- views ---------- */
+  var VIEWS = {};
+  var main = document.getElementById("main");
+
+  VIEWS.intro = function (root) {
+    add(root, h("header", { "class": "mhead" },
+      h("p", { "class": "kicker" }, "Before anything else"),
+      h("h1", { tabindex: "-1" }, "One of these was written by a person. The other by an AI."),
+      h("p", { "class": "lead" }, "Which one is the human?")));
+    add(root, pairView(DATA.intro, S.intro, function (side) { S.intro = side; save(); render("intro", true); }));
+    if (S.intro) {
+      add(root, pairResult(DATA.intro, S.intro));
+      add(root, h("section", { "class": "card" },
+        h("p", null, "If that was harder than you expected, that is the reason this page exists."),
+        h("p", null, "Six short missions on what AI can do, where it goes wrong, and how to use it without letting it think for you. No account, no score, no clock. Stop whenever you like: your place is saved on this device."),
+        btn("Open the map", function () { go("map"); }, "primary")));
+    }
+  };
+
+  VIEWS.map = function (root) {
+    var doneCount = DATA.missions.filter(function (m) { return S.done[m.id]; }).length;
+    add(root, h("header", { "class": "mhead" },
+      h("p", { "class": "kicker" }, doneCount + " of 6 done"),
+      h("h1", { tabindex: "-1" }, "Six missions"),
+      h("p", { "class": "lead" }, "Start with number 1. After that, take them in any order. Each one is 5 to 10 minutes.")));
+    var list = h("ol", { "class": "map" });
+    DATA.missions.forEach(function (m) {
+      var locked = m.n > 1 && !S.done.m1;
+      var done = !!S.done[m.id];
+      var b = h("button", { type: "button", "class": "mcard" + (done ? " done" : "") + (locked ? " locked" : ""), disabled: locked,
+        onclick: function () { go(m.id); } },
+        h("span", { "class": "mnum", "aria-hidden": "true" }, String(m.n)),
+        h("span", { "class": "mbody" },
+          h("span", { "class": "mtitle" }, m.title),
+          h("span", { "class": "mblurb" }, m.blurb),
+          h("span", { "class": "mmeta" }, locked ? "Opens after mission 1" : (done ? "Done ✓ · open again" : m.time))));
+      add(list, h("li", null, b));
+    });
+    add(root, list);
+    add(root, h("button", { type: "button", "class": "mcard kitcard", onclick: function () { go("kit"); } },
+      h("span", { "class": "mnum", "aria-hidden": "true" }, "★"),
+      h("span", { "class": "mbody" },
+        h("span", { "class": "mtitle" }, "My kit"),
+        h("span", { "class": "mblurb" }, "Prompts you saved and the rules you wrote for yourself."),
+        h("span", { "class": "mmeta" }, plural(S.kit.prompts.length, "prompt") + " · " + plural(S.kit.rules.length, "rule")))));
+    if (doneCount === 6) add(root, h("p", { "class": "card" }, "All six done. Your kit is the part worth keeping: open it, tidy it, and use it."));
+  };
+
+  /* ----- Mission 1 ----- */
+  VIEWS.m1 = function (root) {
+    var n = DATA.pairs.length;
+    var cur = Math.min(S.m1.length, n - 1), summary = S.m1.length >= n;
+    function draw() {
+      root.textContent = "";
+      add(root, head(mission("m1")));
+      if (summary) return drawSummary();
+      var pair = DATA.pairs[cur], picked = S.m1[cur] || null;
+      add(root, h("p", { "class": "step" }, "Pair " + (cur + 1) + " of " + n));
+      add(root, pairView(pair, picked, function (side) { S.m1[cur] = side; save(); draw(); focusTop(".reveal"); }));
+      if (picked) {
+        add(root, pairResult(pair, picked));
+        add(root, btn(cur + 1 < n ? "Next pair" : "See the summary", function () {
+          if (cur + 1 < n) cur++; else summary = true;
+          draw(); toTop();
+        }, "primary"));
+      }
+    }
+    function drawSummary() {
+      var right = 0;
+      DATA.pairs.forEach(function (p, i) { if ((S.m1[i] === "A") === p.humanFirst) right++; });
+      add(root, h("section", { "class": "card" },
+        h("p", { "class": "verdict" }, "You picked the human in " + right + " of " + n + "."),
+        h("p", null, "Flipping a coin gets about 3. Whatever your number is, the useful part is how unsure it felt while you were choosing."),
+        h("p", null, "One thing to keep in mind: the human texts here are over a hundred years old, and the AI was asked to imitate them. It can do the same with a classmate’s essay, a product review or a text message.")));
+      add(root, takeaway([
+        "AI writes fluent, human-sounding text in almost any style. Telling it apart “by eye” is unreliable, for you and for everyone else.",
+        "Vivid details, long sentences, small quirks: each of these is a hint at most. All of them can be requested.",
+        "So the useful question about a text is rarely “who wrote this?”. It is “is this true, and how could I check?”"
+      ]));
+      add(root, tryIt("m1"));
+      add(root, doneBar("m1"));
+    }
+    draw();
+  };
+
+  /* ----- Mission 2 ----- */
+  VIEWS.m2 = function (root) {
+    var gi = 0, words = [], node = "s", T = 1, runs = [], finished = false;
+    function g() { return DATA.predict[gi]; }
+    function dist(opts) {
+      var w = opts.map(function (o) { return o[1]; }), i;
+      if (T < 0.05) {
+        var mx = Math.max.apply(null, w), first = w.indexOf(mx);
+        return w.map(function (x, j) { return j === first ? 1 : 0; });
+      }
+      var q = w.map(function (x) { return Math.pow(x / 100, 1 / T); }), s = 0;
+      for (i = 0; i < q.length; i++) s += q[i];
+      return q.map(function (x) { return x / s; });
+    }
+    function sentence(ws, end) {
+      var s = g().start;
+      ws.forEach(function (w) { if (w === "⏹") return; s += (w === "," ? "" : " ") + w; });
+      return s + (end ? "." : "");
+    }
+    function take(i) {
+      var o = g().nodes[node][i];
+      words.push(o[0]);
+      if (o[2] === null) {
+        finished = true;
+        runs.unshift({ text: sentence(words, true), T: T });
+        runs = runs.slice(0, 8);
+        S.m2.runs++; save();
+      } else node = o[2];
+    }
+    function sample() {
+      var p = dist(g().nodes[node]), r = Math.random(), i, acc = 0;
+      for (i = 0; i < p.length; i++) { acc += p[i]; if (r < acc) return i; }
+      return p.length - 1;
+    }
+    function reset() { words = []; node = "s"; finished = false; }
+    function tLabel() {
+      if (T < 0.05) return "0 · always the top word";
+      if (T < 0.75) return T.toFixed(1) + " · cautious";
+      if (T <= 1.25) return T.toFixed(1) + " · follows the numbers";
+      return T.toFixed(1) + " · anything goes";
+    }
+    function draw(keepFocus) {
+      root.textContent = "";
+      add(root, head(mission("m2")));
+      add(root, h("p", { "class": "lead" }, "This is a toy version of what happens inside a language model: given the text so far, it gives every possible next word a number, and one is picked."));
+      add(root, h("div", { "class": "chips", role: "group", "aria-label": "Starting phrase" }, DATA.predict.map(function (p, i) {
+        return h("button", { type: "button", "class": "chip", "aria-pressed": i === gi ? "true" : "false",
+          onclick: function () { gi = i; reset(); draw(); } }, p.start + " …");
+      })));
+      add(root, h("div", { "class": "sentence", "aria-live": "polite" }, sentence(words, finished), finished ? null : h("span", { "class": "caret" }, " ▍")));
+
+      if (!finished) {
+        var opts = g().nodes[node], p = dist(opts);
+        var box = h("div", { "class": "card" }, h("h2", null, "Next word"), h("p", { "class": "hint" }, "Tap a word to choose it yourself, or let the dice decide."));
+        opts.forEach(function (o, i) {
+          var pct = Math.round(p[i] * 100);
+          add(box, h("button", { type: "button", "class": "bar", onclick: function () { take(i); draw(); } },
+            h("span", { "class": "bar-word" }, o[0] === "⏹" ? "(end of sentence)" : o[0]),
+            h("span", { "class": "bar-track" }, h("span", { "class": "bar-fill", style: "width:" + Math.max(pct, 1) + "%" })),
+            h("span", { "class": "bar-pct" }, (p[i] > 0 && pct === 0 ? "<1" : pct) + "%")));
+        });
+        add(box, h("div", { "class": "row" },
+          btn("Roll the dice", function () { take(sample()); draw(); }, "primary"),
+          btn("Finish the sentence", function () { var guard = 0; while (!finished && guard++ < 30) take(sample()); draw(); })));
+        add(root, box);
+      } else {
+        add(root, h("div", { "class": "row" }, btn("Same start, again", function () { reset(); draw(); }, "primary")));
+        if (g().fact) add(root, h("p", { "class": "card warn" }, g().fact));
+      }
+
+      var slider = h("input", { type: "range", min: "0", max: "2", step: "0.1", value: String(T), id: "temp", "aria-describedby": "tempv" });
+      var tv = h("span", { id: "tempv", "class": "slider-val" }, tLabel());
+      slider.addEventListener("input", function () { T = parseFloat(slider.value); tv.textContent = tLabel(); });
+      slider.addEventListener("change", function () { T = parseFloat(slider.value); draw(); var s2 = document.getElementById("temp"); if (s2) s2.focus(); });
+      add(root, h("div", { "class": "card" },
+        h("label", { "for": "temp", "class": "slider-label" }, "Randomness dial", tv),
+        slider,
+        h("p", { "class": "hint" }, "At 0 the top word always wins, so you get the same sentence every time. Turn it up and unlikely words get a real chance. Real AI tools have this dial too (it is usually called temperature), set somewhere in between.")));
+
+      if (runs.length) {
+        add(root, h("div", { "class": "card" }, h("h2", null, "Your sentences"),
+          h("ul", { "class": "runs" }, runs.map(function (r) {
+            return h("li", null, r.text, h("span", { "class": "run-t" }, " dial " + r.T.toFixed(1)));
+          }))));
+      }
+      add(root, h("p", { "class": "note" }, "The numbers in this toy were written by hand. A real model works with tens of thousands of possible next pieces and numbers learned from enormous amounts of text. The principle is the same: it doesn’t look anything up. It continues with what tends to come next."));
+
+      if (S.m2.runs >= 3) {
+        add(root, takeaway([
+          "A language model produces text one piece at a time, each chosen by probability. That is why it always sounds fluent.",
+          "Fluent is not the same as checked. A likely-sounding wrong word gets the same confident sentence built around it as a right one.",
+          "The same question can give different answers on different tries. If an answer matters, ask again or check elsewhere."
+        ]));
+        add(root, tryIt("m2"));
+        add(root, doneBar("m2"));
+      } else {
+        add(root, h("p", { "class": "note" }, "Make three sentences to finish this mission. So far: " + S.m2.runs + "."));
+      }
+    }
+    draw();
+  };
+
+  /* ----- Mission 3 ----- */
+  VIEWS.m3 = function (root) {
+    var ti = 0, on = { c: false, f: false, l: false };
+    var names = { c: ["Context", "who is asking"], f: ["Format", "the shape of the answer"], l: ["Limits", "where to stop"] };
+    function task() { return DATA.builder[ti]; }
+    function bits() { return (on.c ? "1" : "0") + (on.f ? "1" : "0") + (on.l ? "1" : "0"); }
+    function promptText() {
+      var t = task(), out = [t.task];
+      ["c", "f", "l"].forEach(function (k) { if (on[k]) out.push(t.blocks[k]); });
+      return out.join("\n");
+    }
+    function seenCount() { return Object.keys(S.m3.seen).length; }
+    function draw(focusSel) {
+      var t = task(), key = bits(), ans = t.answers[key];
+      S.m3.seen[t.id + ":" + key] = true; save();
+      root.textContent = "";
+      add(root, head(mission("m3")));
+      add(root, h("p", { "class": "lead" }, "Same AI, same question. Switch the blocks on and off and read what comes back."));
+      add(root, h("div", { "class": "chips", role: "group", "aria-label": "Task" }, DATA.builder.map(function (b, i) {
+        return h("button", { type: "button", "class": "chip", "aria-pressed": i === ti ? "true" : "false",
+          onclick: function () { ti = i; on = { c: false, f: false, l: false }; draw(); } }, b.label);
+      })));
+
+      var pb = h("div", { "class": "card" }, h("h2", null, "Your prompt"));
+      add(pb, h("div", { "class": "block fixed" }, h("span", { "class": "block-name" }, "Task"), h("span", { "class": "block-text" }, t.task)));
+      ["c", "f", "l"].forEach(function (k) {
+        add(pb, h("button", { type: "button", "class": "block toggle", "aria-pressed": on[k] ? "true" : "false", "data-k": k,
+          onclick: function () { on[k] = !on[k]; draw("[data-k=" + k + "]"); } },
+          h("span", { "class": "block-name" }, (on[k] ? "− " : "+ ") + names[k][0], h("span", { "class": "block-sub" }, " · " + names[k][1])),
+          on[k] ? h("span", { "class": "block-text" }, t.blocks[k]) : null));
+      });
+      add(root, pb);
+
+      add(root, h("div", { "class": "card answer", "aria-live": "polite" },
+        h("h2", null, "The answer"),
+        h("p", { "class": "hint" }, "Recorded: written by an AI model for exactly this prompt."),
+        h("div", { "class": "answer-body" }, richText(ans.text), ans.more ? h("p", { "class": "more" }, "[" + ans.more + "]") : null),
+        h("p", { "class": "why" }, h("strong", null, "Look closer. "), ans.why)));
+
+      add(root, h("p", { "class": "note" }, "Combinations seen: " + seenCount() + " of 16 across both tasks." + (seenCount() < 4 ? " Try at least four." : "")));
+
+      if (seenCount() >= 4) {
+        add(root, takeaway([
+          "An AI answers the question it was given. With a bare question it has to guess who you are and what you want, and it guesses “everyone”.",
+          "Three things do most of the work: who is asking (context), what shape you want (format), and where to stop (limits).",
+          "A weak answer is often a weak question. Before you blame the tool, add what it couldn’t have known."
+        ]));
+        add(root, tryIt("m3", promptText()));
+        add(root, doneBar("m3"));
+      }
+      if (focusSel) { var f = root.querySelector(focusSel); if (f) f.focus({ preventScroll: true }); }
+    }
+    draw();
+  };
+
+  /* ----- Mission 4 ----- */
+  VIEWS.m4 = function (root) {
+    var n = DATA.spot.length;
+    var cur = Math.min(S.m4.length, n - 1), summary = S.m4.length >= n;
+    var flags = {}, checked = !!S.m4[cur] && !summary;
+    if (checked) flags = S.m4[cur].flags || {};
+    function draw() {
+      root.textContent = "";
+      add(root, head(mission("m4")));
+      if (summary) return drawSummary();
+      var item = DATA.spot[cur], priv = item.kind === "privacy";
+      add(root, h("p", { "class": "step" }, "Case " + (cur + 1) + " of " + n));
+      add(root, h("div", { "class": "bubble" }, h("span", { "class": "bubble-who" }, priv ? "Question" : "Someone asked"), item.q));
+      add(root, h("p", { "class": "hint" }, checked ? "" : (priv ? "Tap everything you would keep out. Then check." : "The AI’s answer is below, cut into parts. Tap every part you don’t trust: there may be one error, several, or none. Then check.")));
+      var list = h("div", { "class": "segs" });
+      item.segs.forEach(function (s, i) {
+        var f = !!flags[i], cls = "seg" + (s.code ? " seg-code" : "");
+        if (!checked) {
+          add(list, h("button", { type: "button", "class": cls, "aria-pressed": f ? "true" : "false",
+            onclick: function (ev) { flags[i] = !flags[i]; ev.currentTarget.setAttribute("aria-pressed", flags[i] ? "true" : "false"); } }, s.t));
+        } else {
+          var st = s.bad ? (f ? "caught" : "missed") : (f ? "extra" : "fine");
+          var label = priv
+            ? { caught: "Keep out: you had it", missed: "Keep this one out", extra: "This one is fine to share", fine: "" }[st]
+            : { caught: "Error: you caught it", missed: "Error: this one slipped past", extra: "This part was fine", fine: "" }[st];
+          add(list, h("div", { "class": cls + " st-" + st },
+            label ? h("span", { "class": "seg-tag" }, label) : null,
+            h("span", { "class": "seg-text" }, s.t),
+            s.bad ? h("span", { "class": "seg-why" }, s.why) : null,
+            s.bad && s.check ? h("span", { "class": "seg-check" }, h("strong", null, "How to check: "), s.check) : null,
+            !s.bad && s.note ? h("span", { "class": "seg-why" }, s.note) : null));
+        }
+      });
+      add(root, list);
+      if (!checked) {
+        add(root, btn("Check", function () {
+          var caught = 0, total = 0, extra = 0;
+          item.segs.forEach(function (s, i) { if (s.bad) { total++; if (flags[i]) caught++; } else if (flags[i]) extra++; });
+          S.m4[cur] = { c: caught, t: total, x: extra, flags: flags }; save();
+          checked = true; draw(); focusTop(".result");
+        }, "primary"));
+      } else {
+        var r = S.m4[cur];
+        add(root, h("p", { "class": "card result", role: "status", tabindex: "-1" },
+          (priv ? "You kept out " : "You caught ") + r.c + " of " + r.t + "." +
+          (r.x ? " You also doubted " + r.x + " part" + (r.x > 1 ? "s" : "") + " that turned out fine, which costs nothing: doubting and then checking is the right habit." : "")));
+        add(root, btn(cur + 1 < n ? "Next case" : "See the summary", function () {
+          if (cur + 1 < n) { cur++; flags = {}; checked = false; } else summary = true;
+          draw(); toTop();
+        }, "primary"));
+      }
+    }
+    function drawSummary() {
+      var c = 0, t = 0;
+      S.m4.forEach(function (r, i) { if (DATA.spot[i].kind !== "privacy") { c += r.c; t += r.t; } });
+      add(root, h("section", { "class": "card" },
+        h("p", { "class": "verdict" }, "You caught " + c + " of " + t + " planted errors."),
+        h("p", null, "These errors were planted on purpose, and each is a kind that AI tools really produce: an invented source, a wrong date, arithmetic that contradicts itself, a quote pinned on the wrong person, a function that doesn’t exist. None of them looked different from the true sentences around them.")));
+      add(root, takeaway([
+        "AI doesn’t signal its mistakes. A wrong sentence has the same tone as a right one, so tone tells you nothing.",
+        "Check what can be checked: names, dates, numbers, quotes and links in a second place; maths by redoing the last step; code by running it.",
+        "Ask the tool itself: “How sure are you, and how can I check this?” A good answer points you to a source you can open.",
+        "Passwords, documents, addresses and other people’s private messages stay out of any chat."
+      ]));
+      add(root, tryIt("m4"));
+      add(root, doneBar("m4"));
+    }
+    draw();
+  };
+
+  /* ----- Mission 5 ----- */
+  function rng32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function clamp(x, lo, hi) { return Math.max(lo, Math.min(hi, x)); }
+  function simulate(p, s) {
+    var rnd = rng32(20261), N = 400, tot = 0, moodTot = 0, n, t, mood, pull;
+    for (n = 0; n < N; n++) {
+      t = 0; mood = 0;
+      while (t < 180) {
+        t++;
+        mood += (t <= 10 ? 0.06 : 0.01) + 0.02 * (s.v / 10) - 0.035 * (s.r / 10) - (t > p.plan ? 0.02 : 0);
+        if (t < p.plan) { if (rnd() < 0.03 * (1 - s.w / 10) * (1 - s.v / 10)) break; continue; }
+        pull = 0.50 + 0.030 * s.w + 0.016 * s.r + 0.006 * s.v + (s.auto ? 0.10 : 0) - (s.stop ? 0.30 : 0) - p.control - 0.0015 * (t - p.plan);
+        if (rnd() > clamp(pull, 0.03, 0.99)) break;
+      }
+      tot += t; moodTot += mood;
+    }
+    var mins = Math.round(tot / N), strip = [], r2 = rng32(777), i;
+    var K = clamp(Math.round(1 + 6 * (s.v / 10) * (1 - 0.4 * s.w / 10)), 1, 7);
+    for (i = 0; i < mins; i++) {
+      if (r2() < 0.04 + 0.5 * (s.r / 10)) strip.push(7);
+      else strip.push(p.likes[Math.floor(K * Math.pow(r2(), 1.5))]);
+    }
+    return { mins: mins, mood: moodTot / N, strip: strip };
+  }
+  function moodWords(m) {
+    if (m > 0.4) return "a bit better than before";
+    if (m >= -0.4) return "about the same as before";
+    if (m >= -1.5) return "a bit drained";
+    return "drained and on edge";
+  }
+  VIEWS.m5 = function (root) {
+    var pi = 0, s = { w: 5, r: 3, v: 5, auto: true, stop: false }, res = null;
+    var CH = [
+      "Company goal: keep someone in the app for over 60 minutes.",
+      "User goal: end within 5 minutes of the plan, with a mood no worse than before.",
+      "Both at once: 30 minutes or more, and a mood no worse than before."
+    ];
+    function person() { return DATA.feed.people[pi]; }
+    function run() {
+      var p = person();
+      res = simulate(p, s);
+      S.m5.runs++;
+      if (res.mins > 60) S.m5.c[0] = true;
+      if (res.mins <= p.plan + 5 && res.mood >= -0.4) S.m5.c[1] = true;
+      if (res.mins >= 30 && res.mood >= -0.4) S.m5.c[2] = true;
+      save();
+    }
+    function sliderRow(key, name, desc) {
+      var id = "s_" + key;
+      var out = h("span", { "class": "slider-val" }, String(s[key]));
+      var inp = h("input", { type: "range", min: "0", max: "10", step: "1", value: String(s[key]), id: id });
+      inp.addEventListener("input", function () { s[key] = parseInt(inp.value, 10); out.textContent = String(s[key]); });
+      return h("div", { "class": "ctrl" }, h("label", { "for": id, "class": "slider-label" }, name, out), inp, h("p", { "class": "hint" }, desc));
+    }
+    function toggleRow(key, name) {
+      return h("button", { type: "button", "class": "switch", "aria-pressed": s[key] ? "true" : "false",
+        onclick: function (ev) { s[key] = !s[key]; ev.currentTarget.setAttribute("aria-pressed", s[key] ? "true" : "false"); } },
+        h("span", { "class": "switch-box", "aria-hidden": "true" }), name);
+    }
+    function draw() {
+      var p = person();
+      root.textContent = "";
+      add(root, head(mission("m5")));
+      add(root, h("p", { "class": "lead" }, "A feed is also an AI: a system that predicts what will keep you watching. Here you sit on the other side of the screen and set it up."));
+      add(root, h("div", { "class": "chips", role: "group", "aria-label": "Who is scrolling" }, DATA.feed.people.map(function (q, i) {
+        return h("button", { type: "button", "class": "chip", "aria-pressed": i === pi ? "true" : "false",
+          onclick: function () { pi = i; res = null; draw(); } }, q.name);
+      })));
+      add(root, h("p", { "class": "bubble" }, p.scene));
+      add(root, h("div", { "class": "card" }, h("h2", null, "Your controls"),
+        sliderRow("w", "Chase watch time", "Rank posts by how long people like this one keep watching."),
+        sliderRow("r", "Boost strong reactions", "Push posts that make people angry, shocked or anxious. They collect the most comments."),
+        sliderRow("v", "Variety", "Mix in topics beyond what this person already watches."),
+        toggleRow("auto", "Autoplay the next post"),
+        toggleRow("stop", "Show a stopping point (“You’re all caught up”)"),
+        btn("Run the evening", function () { run(); draw(); focusTop(".results"); }, "primary wide")));
+
+      if (res) {
+        var over = res.mins - p.plan, counts = {}, kinds = 0;
+        res.strip.forEach(function (t) { if (!counts[t]) { counts[t] = 0; kinds++; } counts[t]++; });
+        var order = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+        add(root, h("div", { "class": "results", tabindex: "-1" },
+          h("div", { "class": "card stat" }, h("h2", null, "What the company sees"),
+            h("p", { "class": "big" }, res.mins + " min"),
+            h("p", null, "Session length. On the dashboard this is the number that goes up or down. Mood isn’t on it.")),
+          h("div", { "class": "card stat" }, h("h2", null, "What " + p.name.split(",")[0] + " gets"),
+            h("p", { "class": "big" }, over > 2 ? "+" + over + " min over" : "on plan"),
+            h("ul", null,
+              h("li", null, "Planned " + p.plan + " minutes, stayed " + res.mins + "."),
+              h("li", null, "Mood afterwards: " + moodWords(res.mood) + "."),
+              h("li", null, "Topics seen: " + kinds + " of 8."),
+              h("li", null, over > 5 ? p.over(res.mins) : p.ok)))));
+        add(root, h("div", { "class": "card" }, h("h2", null, "The session, minute by minute"),
+          h("div", { "class": "strip", role: "img", "aria-label": "Topics shown: " + order.map(function (t) { return DATA.feed.topics[t] + " " + counts[t] + " minutes"; }).join(", ") },
+            res.strip.map(function (t) { return h("span", { "class": "tick t" + t }); })),
+          h("ul", { "class": "legend" }, order.map(function (t) {
+            return h("li", null, h("span", { "class": "tick t" + t, "aria-hidden": "true" }), DATA.feed.topics[t] + " " + counts[t]);
+          }))));
+      }
+
+      add(root, h("div", { "class": "card" }, h("h2", null, "Three things to try"),
+        h("ul", { "class": "checks" }, CH.map(function (c, i) {
+          return h("li", { "class": S.m5.c[i] ? "ok" : "" }, h("span", { "aria-hidden": "true" }, S.m5.c[i] ? "✓ " : "○ "), c, S.m5.c[i] ? h("span", { "class": "sr" }, " (done)") : null);
+        })),
+        h("p", { "class": "hint" }, "They are optional. The third is possible, but only just.")));
+      add(root, h("p", { "class": "note" }, "This is a toy model with invented numbers, and the three people are made up. What is real: recommendation systems are tuned towards measurable goals such as watch time, and the settings above are the kinds of choices their designers make."));
+
+      if (S.m5.runs >= 3) {
+        add(root, takeaway([
+          "Nobody in this story wanted the evening to go badly. The system was given one number to push up, and it pushed.",
+          "“I’ll stop when I feel like it” is the weakest position: the feed is built to make sure that moment doesn’t come. Deciding the stopping point before opening the app is the strongest one.",
+          "From your side of the screen you can change more than it seems: autoplay off, “not interested” on what winds you up, and your own stopping point."
+        ]));
+        add(root, tryIt("m5"));
+        add(root, doneBar("m5"));
+      } else {
+        add(root, h("p", { "class": "note" }, "Run three evenings with different settings to finish this mission. So far: " + S.m5.runs + "."));
+      }
+    }
+    draw();
+  };
+
+  /* ----- Mission 6 ----- */
+  VIEWS.m6 = function (root) {
+    var n = DATA.dilemmas.length, cur = 0;
+    while (cur < n && S.m6[cur] !== undefined) cur++;
+    function draw() {
+      root.textContent = "";
+      add(root, head(mission("m6")));
+      if (cur >= n) return drawRules();
+      var d = DATA.dilemmas[cur], pick = S.m6[cur];
+      add(root, h("p", { "class": "step" }, "Situation " + (cur + 1) + " of " + n));
+      add(root, h("div", { "class": "card" }, h("h2", null, d.title), h("p", null, d.scene),
+        pick === undefined ? h("p", { "class": "hint" }, "What would you really do? Nothing here is scored.") : null));
+      if (pick === undefined) {
+        add(root, h("div", { "class": "opts" }, d.options.map(function (o, i) {
+          return btn(o.t, function () { S.m6[cur] = i; save(); draw(); focusTop(".reveal"); }, "opt");
+        })));
+      } else {
+        add(root, h("div", { "class": "card reveal", tabindex: "-1" },
+          h("p", { "class": "kicker" }, "You chose"), h("p", { "class": "verdict" }, d.options[pick].t), h("p", null, d.options[pick].r)));
+        add(root, h("details", { "class": "card" }, h("summary", null, "Where the other choices lead"),
+          d.options.map(function (o, i) { return i === pick ? null : h("div", { "class": "other" }, h("p", null, h("strong", null, o.t)), h("p", null, o.r)); })));
+        add(root, h("div", { "class": "row" },
+          cur > 0 ? btn("Back", function () { cur--; draw(); toTop(); }) : null,
+          btn("Choose differently", function () { delete S.m6[cur]; save(); draw(); }),
+          btn(cur + 1 < n ? "Next situation" : "Write my rules", function () { cur++; draw(); toTop(); }, "primary")));
+      }
+    }
+    function drawRules() {
+      add(root, h("section", { "class": "card" },
+        h("h2", null, "Your own rules"),
+        h("p", null, "You have just made six decisions. Turn them into two or three rules you would actually follow. Tap the ones that fit, or write your own. They are saved in My kit, and you can change them at any time."),
+        rulesEditor(function () { draw(); }),
+        btn("Look at the situations again", function () { cur = 0; draw(); toTop(); }, "small ghost")));
+      add(root, takeaway([
+        "The line between help and shortcut is not about the tool. It is about who did the thinking.",
+        "A fair test for any school work: could you explain it, without the screen, to someone who asks?",
+        "Rules you choose yourself hold up better than rules someone hands you."
+      ]));
+      add(root, tryIt("m6"));
+      add(root, doneBar("m6"));
+    }
+    draw();
+  };
+
+  function rulesEditor(redraw) {
+    var wrap = h("div", { "class": "rules" });
+    add(wrap, h("div", { "class": "opts" }, DATA.ruleIdeas.map(function (r) {
+      var on = S.kit.rules.indexOf(r) >= 0;
+      return h("button", { type: "button", "class": "btn opt", "aria-pressed": on ? "true" : "false", onclick: function () {
+        var i = S.kit.rules.indexOf(r);
+        if (i >= 0) S.kit.rules.splice(i, 1); else S.kit.rules.push(r);
+        save(); redraw();
+      } }, (on ? "✓ " : "+ ") + r);
+    })));
+    var own = S.kit.rules.filter(function (r) { return DATA.ruleIdeas.indexOf(r) < 0; });
+    if (own.length) {
+      add(wrap, h("ul", { "class": "kitlist" }, own.map(function (r) {
+        return h("li", null, h("span", null, r), btn("Remove", function () { S.kit.rules.splice(S.kit.rules.indexOf(r), 1); save(); redraw(); }, "small ghost"));
+      })));
+    }
+    var inp = h("input", { type: "text", id: "ownrule", maxlength: "200", placeholder: "For example: no AI on the first try", autocomplete: "off" });
+    function addOwn() {
+      var v = inp.value.trim();
+      if (v && S.kit.rules.indexOf(v) < 0) { S.kit.rules.push(v); save(); }
+      redraw();
+    }
+    inp.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); addOwn(); } });
+    add(wrap, h("div", { "class": "addrow" }, h("label", { "for": "ownrule" }, "A rule in your own words"), h("div", { "class": "row" }, inp, btn("Add", addOwn))));
+    return wrap;
+  }
+
+  /* ----- My kit ----- */
+  VIEWS.kit = function (root) {
+    var msg = "", showCode = false, armed = false;
+    function draw() {
+      root.textContent = "";
+      var doneCount = DATA.missions.filter(function (m) { return S.done[m.id]; }).length;
+      add(root, h("header", { "class": "mhead" }, h("p", { "class": "kicker" }, doneCount + " of 6 missions done"), h("h1", { tabindex: "-1" }, "My kit"),
+        h("p", { "class": "lead" }, "The part worth keeping: prompts that worked and rules you chose.")));
+
+      var pc = h("section", { "class": "card" }, h("h2", null, "Saved prompts"));
+      if (!S.kit.prompts.length) add(pc, h("p", { "class": "hint" }, "Nothing here yet. Every mission has a “Save to My kit” button under its prompt."));
+      else add(pc, h("ul", { "class": "kitlist" }, S.kit.prompts.map(function (p, i) {
+        var cb = btn("Copy", function () { copyText(p, cb); }, "small");
+        return h("li", null, h("span", { "class": "prompt-text" }, p),
+          h("span", { "class": "row" }, cb, btn("Remove", function () { S.kit.prompts.splice(i, 1); save(); draw(); }, "small ghost")));
+      })));
+      add(root, pc);
+
+      add(root, h("section", { "class": "card" }, h("h2", null, "My rules"),
+        S.kit.rules.length ? h("ol", { "class": "myrules" }, S.kit.rules.map(function (r) { return h("li", null, r); })) : h("p", { "class": "hint" }, "No rules yet. Mission 6 is the place to think about them, or add one here."),
+        rulesEditor(draw)));
+
+      var prog = h("section", { "class": "card" }, h("h2", null, "Move to another device"),
+        h("p", null, "There are no accounts. To continue on your phone or computer, copy your progress code here and load it there."));
+      if (!storageOK) add(prog, h("p", { "class": "warn" }, "This browser isn’t letting the page save anything (private mode can do that). Your progress will last until you close this tab, so copy your code before you leave."));
+      if (showCode) {
+        var code = exportCode(), cb2 = btn("Copy code", function () { copyText(code, cb2); }, "small");
+        var ta = h("textarea", { readonly: true, rows: "4", "aria-label": "Your progress code" }); ta.value = code;
+        add(prog, ta); add(prog, cb2);
+      } else add(prog, btn("Show my progress code", function () { showCode = true; draw(); }));
+      var inp = h("textarea", { rows: "3", id: "codein", placeholder: "AIU1-…", autocomplete: "off", spellcheck: "false" });
+      add(prog, h("div", { "class": "addrow" }, h("label", { "for": "codein" }, "Load a code from another device"), inp,
+        btn("Load code", function () {
+          if (!inp.value.trim()) { msg = "Paste a code first."; }
+          else if (importCode(inp.value)) { msg = "Loaded. This device now has that progress."; showCode = false; }
+          else msg = "That doesn’t look like a complete code. Copy it again from the other device.";
+          draw();
+        })));
+      if (msg) add(prog, h("p", { "class": "status", role: "status" }, msg));
+      add(root, prog);
+
+      add(root, h("section", { "class": "card" }, h("h2", null, "What comes next"),
+        h("p", null, "Planned for this page: longer projects, 30 to 60 minutes each, that end with something you can show. The first one is a small Roblox game built with an AI as your pair programmer, starting from the prompt you assembled in mission 3.")));
+
+      add(root, h("section", { "class": "card" }, h("h2", null, "Start over"),
+        h("p", { "class": "hint" }, "Clears missions, prompts and rules on this device."),
+        armed ? h("div", { "class": "row" }, btn("Yes, clear everything", function () { var c = S.calm; S = fresh(); S.calm = c; save(); armed = false; go("intro"); render("intro"); }, "danger"), btn("Keep it", function () { armed = false; draw(); }))
+              : btn("Clear my progress…", function () { armed = true; draw(); }, "ghost")));
+    }
+    draw();
+  };
+
+  /* ---------- routing ---------- */
+  var current = null;
+  function toTop() { window.scrollTo(0, 0); }
+  function focusTop(sel) {
+    var e = main.querySelector(sel);
+    if (!e) return;
+    if (!e.hasAttribute("tabindex")) e.setAttribute("tabindex", "-1");
+    e.focus({ preventScroll: true });
+    if (e.scrollIntoView) e.scrollIntoView({ block: "nearest" });
+  }
+  function go(v) {
+    if (location.hash === "#/" + v) render(v); else location.hash = "#/" + v;
+  }
+  function render(v, keepScroll) {
+    if (!S.intro) v = "intro";
+    if (!VIEWS[v]) v = "map";
+    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "m1" && !S.done.m1) v = "map";
+    current = v;
+    main.textContent = "";
+    VIEWS[v](main);
+    document.getElementById("nav").hidden = !S.intro;
+    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : mission(v).title + " · ")) + "AI, Unboxed";
+    if (!keepScroll) {
+      toTop();
+      var h1 = main.querySelector("h1");
+      if (h1) h1.focus({ preventScroll: true });
+    }
+  }
+  function route() { render((location.hash || "").replace(/^#\/?/, "") || "map"); }
+
+  document.getElementById("calmBtn").addEventListener("click", function () { S.calm = !calmOn(); save(); applyCalm(); });
+  document.getElementById("navMap").addEventListener("click", function () { go("map"); });
+  document.getElementById("navKit").addEventListener("click", function () { go("kit"); });
+  window.addEventListener("hashchange", route);
+  applyCalm();
+  route();
+})();
+</script>
+</body>
+</html>
