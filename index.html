@@ -28,7 +28,7 @@
 }
 [data-m=m1]{--mc:var(--c1)}[data-m=m2]{--mc:var(--c2)}[data-m=m3]{--mc:var(--c3)}
 [data-m=m4]{--mc:var(--c4)}[data-m=m5]{--mc:var(--c5)}[data-m=m6]{--mc:var(--c6)}
-[data-m=kit],[data-m=words],[data-m=map],[data-m=intro]{--mc:var(--c0)}
+[data-m=kit],[data-m=words],[data-m=map],[data-m=intro],[data-m=parent]{--mc:var(--c0)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;color:var(--ink);font:17px/1.55 var(--body)}
@@ -352,6 +352,34 @@ input[type=password]{width:100%;min-height:var(--tap);padding:10px 12px;border-r
 .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c3);border:2px solid var(--edge);transform:translateY(1px)}
 .dot.off{background:var(--c4)}
 .acctbtn{margin-bottom:16px}
+/* parent view */
+footer a{color:inherit;font-weight:700}
+.pv-big{font-size:1.25rem;font-weight:800;margin:0 0 10px}
+.pv-big strong{font-size:2.4rem;line-height:1;margin-right:4px}
+.pv-over .progress{margin-bottom:14px}
+.pv-facts{display:grid;grid-template-columns:1fr 1fr;gap:10px 16px;margin:0}
+.pv-facts dt{font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--soft)}
+.pv-facts dd{margin:0;font-weight:800}
+.pv-missions,.pv-picks,.pv-days,.pv-own{list-style:none;padding:0;margin:0}
+.pv-missions li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:2px solid var(--line)}
+.pv-missions li:first-child{border-top:0;padding-top:4px}
+.pv-n{flex:none;width:36px;height:36px;display:grid;place-items:center;font-family:var(--mono);font-weight:700;border:2.5px solid var(--edge);border-radius:10px;background:var(--card);color:var(--ink)}
+.pv-missions li.done .pv-n{background:var(--mc);color:var(--on)}
+.pv-title{margin:0 0 2px}
+.pv-chip{display:inline-block;font-family:var(--mono);font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border:2px solid var(--line);border-radius:999px;padding:1px 9px;color:var(--soft);white-space:nowrap}
+.pv-missions li.done .pv-chip{background:var(--mc);color:var(--on);border-color:var(--edge)}
+.pv-missions li.started .pv-chip{border-color:var(--edge);color:var(--ink)}
+.pv-detail{margin:0;color:var(--soft);font-size:.95rem}
+.pv-picks li,.pv-days li{padding:10px 0;border-top:2px solid var(--line)}
+.pv-picks li:first-child,.pv-days li:first-child{border-top:0;padding-top:0}
+.pv-q{margin:0;color:var(--soft);font-size:.9rem;font-weight:700}
+.pv-a{margin:2px 0 0;font-weight:800}
+.pv-own li{padding:8px 0;border-top:2px solid var(--line);font-weight:700;overflow-wrap:anywhere;white-space:pre-wrap}
+.pv-own li:first-child{border-top:0;padding-top:0}
+.pv-prompts li{font-family:var(--mono);font-weight:500;font-size:.88rem}
+.pv-day{margin:0;font-weight:800}
+.pv-notes{margin:2px 0 0;font-weight:700}
+.pv .hint{margin-top:10px}
 
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .calm .burst{display:none}
@@ -374,6 +402,7 @@ input[type=password]{width:100%;min-height:var(--tap);padding:10px 12px;border-r
 <div id="termSheet" role="region" aria-label="Word explained" aria-live="polite" hidden></div>
 <footer>
   <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service. Unless you sign in, everything you do here stays on your device.</p>
+  <p id="parentLink" hidden><a href="#/parent">Parent view</a></p>
 </footer>
 <script>
 /* ===== Content. Edit here to add or change missions. ===== */
@@ -977,10 +1006,11 @@ function clock(mins) {
     auth = a;
     try { if (a) localStorage.setItem(AKEY, JSON.stringify(a)); else localStorage.removeItem(AKEY); } catch (e) { /* memory only */ }
   }
-  function api(method, path, body, keepalive) {
+  function api(method, path, body, keepalive, token) {
     var headers = {};
     if (body) headers["Content-Type"] = "application/json";
-    if (auth) headers.Authorization = "Bearer " + auth.token;
+    var tk = token === undefined ? (auth && auth.token) : token;
+    if (tk) headers.Authorization = "Bearer " + tk;
     return fetch(SYNC + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive })
       .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j || {} }; }, function () { return { status: r.status, body: {} }; }); });
   }
@@ -1765,9 +1795,167 @@ function clock(mins) {
     } }, h("div", { "class": "addrow" }, h("label", { "for": "password" }, "Password"), inp),
       h("div", { "class": "row" }, h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : "Sign in"))));
     if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
-    add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your progress here, including saved prompts and rules. The person who runs this page can see that progress. Nothing else is collected."));
+    add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your progress here, including saved prompts and rules, and the times it was saved. A parent, or whoever gave you this page, can look at that. Nothing else is collected."));
     return card;
   }
+
+  /* ----- parent view: a read-only look at the saved progress ----- */
+  var PKEY = "aiu.parent", pauth = null;
+  try { pauth = JSON.parse(localStorage.getItem(PKEY) || "null"); } catch (e) { pauth = null; }
+  if (!SYNC || !pauth || typeof pauth.token !== "string") pauth = null;
+  function setPauth(a) {
+    pauth = a;
+    try { if (a) localStorage.setItem(PKEY, JSON.stringify(a)); else localStorage.removeItem(PKEY); } catch (e) { /* memory only */ }
+  }
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function dayKey(t) { var d = new Date(t); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); }
+  function dayLabel(t) {
+    var d = new Date(t), now = new Date();
+    if (dayKey(t) === dayKey(now.getTime())) return "Today";
+    if (dayKey(t) === dayKey(now.getTime() - 86400000)) return "Yesterday";
+    return WEEKDAYS[d.getDay()] + " " + d.getDate() + " " + MONTHS[d.getMonth()] + (d.getFullYear() !== now.getFullYear() ? " " + d.getFullYear() : "");
+  }
+  function timeLabel(t) { var d = new Date(t); return clock(d.getHours() * 60 + d.getMinutes()); }
+  function whenLabel(t) { return dayLabel(t) + ", " + timeLabel(t); }
+  function minutes(ms) { var m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
+  /* what was done inside each mission, in plain words */
+  function missionFacts(P) {
+    var right = 0, c = 0, t = 0, seen = Object.keys(P.m3.seen).length, answered = Object.keys(P.m6).length;
+    DATA.pairs.forEach(function (p, i) { if (P.m1[i] && (P.m1[i] === "A") === p.humanFirst) right++; });
+    P.m4.forEach(function (r, i) { if (DATA.spot[i] && DATA.spot[i].kind !== "privacy") { c += r.c || 0; t += r.t || 0; } });
+    return {
+      m1: { on: P.m1.length > 0, text: "Told human from AI in " + right + " of " + P.m1.length + " pairs answered (" + DATA.pairs.length + " in total)." },
+      m2: { on: P.m2.runs > 0, text: "Made " + P.m2.runs + " sentence" + (P.m2.runs === 1 ? "" : "s") + " with the toy text predictor." },
+      m3: { on: seen > 0, text: "Tried " + seen + " of " + DATA.builder.length * 8 + " prompt combinations." },
+      m4: { on: P.m4.length > 0, text: "Checked " + P.m4.length + " of " + DATA.spot.length + " cases and caught " + c + " of " + t + " planted errors." },
+      m5: { on: P.m5.runs > 0, text: "Ran the feed " + P.m5.runs + " time" + (P.m5.runs === 1 ? "" : "s") + "; " + P.m5.c.filter(Boolean).length + " of 3 challenges met." },
+      m6: { on: answered > 0, text: "Answered " + answered + " of " + DATA.dilemmas.length + " situations and wrote " + P.kit.rules.length + " rule" + (P.kit.rules.length === 1 ? "" : "s") + "." }
+    };
+  }
+  VIEWS.parent = function (root) {
+    var ui = { msg: "", busy: false }, rec = null, state = pauth ? "loading" : "out";
+    function fetchRec() {
+      state = "loading"; draw();
+      api("GET", "/api/parent", null, false, pauth.token).then(function (r) {
+        if (r.status === 200) { rec = r.body; state = "ready"; }
+        else if (r.status === 401 || r.status === 403 || r.status === 404) { setPauth(null); state = "out"; ui.msg = "Please sign in again."; }
+        else state = "error";
+        if (current === "parent") draw();
+      }, function () { state = "offline"; if (current === "parent") draw(); });
+    }
+    function signInCard() {
+      var card = h("section", { "class": "card acct" }, h("h2", null, "Parent sign-in"));
+      if (!SYNC) { add(card, h("p", null, "Sign-in is switched off on this copy of the page, so there is nothing to show here.")); return card; }
+      add(card, h("p", null, "Type the parent password to see the saved progress. It only lets you look."));
+      var inp = h("input", { type: "password", id: "ppassword", name: "ppassword", autocomplete: "current-password", autocapitalize: "none", spellcheck: "false", maxlength: "200", required: true });
+      add(card, h("form", { "class": "acct-form", onsubmit: function (e) {
+        e.preventDefault();
+        if (ui.busy) return;
+        ui.busy = true; ui.msg = ""; var pw = inp.value; draw();
+        api("POST", "/api/login", { password: pw, role: "parent" }, false, "").then(function (r) {
+          ui.busy = false;
+          if (r.status === 200 && r.body.token) { setPauth({ token: r.body.token }); if (current === "parent") fetchRec(); return; }
+          ui.msg = r.body.error === "no_password" ? "The parent password hasn’t been set up on the server yet." : (ERR[r.body.error] || ERR.net);
+          if (current === "parent") draw();
+        }, function () { ui.busy = false; ui.msg = "Can’t reach the server. Try again in a moment."; if (current === "parent") draw(); });
+      } }, h("div", { "class": "addrow" }, h("label", { "for": "ppassword" }, "Parent password"), inp),
+        h("div", { "class": "row" }, h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : "Sign in"))));
+      if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
+      return card;
+    }
+    function report() {
+      var out = [], P = rec.data ? merge(rec.data) : null, hist = rec.hist || {}, visits = hist.visits || [], events = hist.events || [];
+      if (!P) {
+        out.push(h("section", { "class": "card" }, h("h2", null, "Nothing saved yet"),
+          h("p", null, "Progress shows up here once someone signs in on the main page with the other password and does something. Until then everything stays in their browser.")));
+        return out;
+      }
+      var doneCount = DATA.missions.filter(function (m) { return P.done[m.id]; }).length, facts = missionFacts(P), doneAt = {}, total = 0, days = {};
+      events.forEach(function (e) { if (e[1] === "reset") doneAt = {}; else if (e[1] === "done") doneAt[e[2]] = e[0]; });
+      visits.forEach(function (v) { total += Math.max(60000, v[1] - v[0]); days[dayKey(v[0])] = true; });
+      var next = DATA.missions.filter(function (m) { return !P.done[m.id]; })[0];
+
+      /* overview */
+      out.push(h("section", { "class": "card pv-over" },
+        h("p", { "class": "pv-big" }, h("strong", null, String(doneCount)), " of 6 missions done"),
+        h("div", { "class": "progress", role: "img", "aria-label": doneCount + " of 6 missions done" }, DATA.missions.map(function (m) {
+          return h("i", { "class": P.done[m.id] ? "on" : "", "data-m": m.id });
+        })),
+        h("dl", { "class": "pv-facts" },
+          h("div", null, h("dt", null, "Last active"), h("dd", null, rec.updated ? whenLabel(rec.updated) : "not yet")),
+          h("div", null, h("dt", null, "Days active"), h("dd", null, String(Object.keys(days).length))),
+          h("div", null, h("dt", null, "Time on the page"), h("dd", null, visits.length ? "about " + minutes(total) : "not yet")),
+          h("div", null, h("dt", null, "Next up"), h("dd", null, next ? next.n + ". " + next.title : "All done")))));
+
+      /* missions */
+      out.push(h("section", { "class": "card" }, h("h2", null, "Missions"),
+        h("ol", { "class": "pv-missions" }, DATA.missions.map(function (m) {
+          var f = facts[m.id], done = !!P.done[m.id];
+          var label = done ? "Done" + (doneAt[m.id] ? " · " + dayLabel(doneAt[m.id]) : "") : f.on ? "Started" : "Not started";
+          return h("li", { "data-m": m.id, "class": done ? "done" : f.on ? "started" : "" },
+            h("span", { "class": "pv-n", "aria-hidden": "true" }, String(m.n)),
+            h("div", null,
+              h("p", { "class": "pv-title" }, h("strong", null, m.title), " ", h("span", { "class": "pv-chip" }, label)),
+              h("p", { "class": "pv-detail" }, done || f.on ? f.text : m.blurb)));
+        }))));
+
+      /* choices in mission 6 */
+      var picks = DATA.dilemmas.map(function (d, i) { return P.m6[i] !== undefined && d.options[P.m6[i]] ? { d: d, o: d.options[P.m6[i]] } : null; }).filter(Boolean);
+      if (picks.length) {
+        out.push(h("section", { "class": "card" }, h("h2", null, "Choices in “Help or shortcut?”"),
+          h("p", { "class": "hint" }, "These situations have no right answer and nothing is scored. They are a good place to start a conversation."),
+          h("ul", { "class": "pv-picks" }, picks.map(function (x) {
+            return h("li", null, h("p", { "class": "pv-q" }, x.d.title), h("p", { "class": "pv-a" }, x.o.t));
+          }))));
+      }
+
+      /* own words */
+      out.push(h("section", { "class": "card" }, h("h2", null, "Rules written in their own words"),
+        P.kit.rules.length ? h("ol", { "class": "pv-own" }, P.kit.rules.map(function (r) { return h("li", null, r); }))
+          : h("p", { "class": "hint" }, "None yet. Rules are written at the end of mission 6.")));
+      out.push(h("section", { "class": "card" }, h("h2", null, "Saved prompts"),
+        P.kit.prompts.length ? h("ul", { "class": "pv-own pv-prompts" }, P.kit.prompts.map(function (r) { return h("li", null, r); }))
+          : h("p", { "class": "hint" }, "None yet. Each mission offers a prompt to save for later use with a real AI tool.")));
+
+      /* activity by day, newest first */
+      var byDay = {}, order = [];
+      function slot(t) { var k = dayKey(t); if (!byDay[k]) { byDay[k] = { t: t, visits: [], notes: [] }; order.push(k); } return byDay[k]; }
+      visits.forEach(function (v) { slot(v[0]).visits.push(v); });
+      events.forEach(function (e) {
+        var m = e[1] === "done" ? mission(e[2]) : null;
+        if (m) slot(e[0]).notes.push("Finished “" + m.title + "”"); else if (e[1] === "reset") slot(e[0]).notes.push("Started over");
+      });
+      order.sort(function (a, b) { return b - a; });
+      out.push(h("section", { "class": "card" }, h("h2", null, "Activity"),
+        order.length ? h("ul", { "class": "pv-days" }, order.slice(0, 30).map(function (k) {
+          var d = byDay[k];
+          return h("li", null, h("p", { "class": "pv-day" }, dayLabel(d.t)),
+            d.visits.length ? h("p", { "class": "pv-detail" }, d.visits.map(function (v) {
+              return timeLabel(v[0]) + (v[1] - v[0] >= 60000 ? "–" + timeLabel(v[1]) : "");
+            }).join(", ")) : null,
+            d.notes.length ? h("p", { "class": "pv-notes" }, d.notes.join(" · ")) : null);
+        })) : h("p", { "class": "hint" }, "No activity recorded yet."),
+        h("p", { "class": "hint" }, "Times are in this device’s time zone. A visit is counted while progress is being saved, so quiet reading isn’t included.")));
+      return out;
+    }
+    function draw() {
+      root.textContent = "";
+      add(root, h("header", { "class": "mhead" }, h("p", { "class": "kicker" }, "Parent view · read only"), h("h1", { tabindex: "-1" }, "Progress"),
+        h("p", { "class": "lead" }, "What has been done so far. Looking here changes nothing.")));
+      var box = h("div", { "class": "pv" });
+      if (state === "out") add(box, signInCard());
+      else if (state === "loading") add(box, h("p", { "class": "status", role: "status" }, "Loading…"));
+      else if (state === "ready") add(box, report());
+      else add(box, h("section", { "class": "card" }, h("p", { "class": "status", role: "status" },
+        state === "offline" ? "Can’t reach the server right now." : "The server didn’t answer as expected.")));
+      if (state !== "out") add(box, h("div", { "class": "row" },
+        btn("Refresh", fetchRec, "small"),
+        btn("Sign out", function () { var t = pauth && pauth.token; setPauth(null); rec = null; state = "out"; ui.msg = ""; if (t) api("POST", "/api/logout", null, false, t).then(function () {}, function () {}); draw(); }, "small ghost")));
+      add(root, box);
+    }
+    if (pauth) fetchRec(); else draw();
+  };
 
   /* ----- My kit ----- */
   VIEWS.kit = function (root) {
@@ -1838,7 +2026,7 @@ function clock(mins) {
 
   /* ---------- tappable terms ---------- */
   var termBy = {}, termRe = new RegExp("\\b(?:" + DATA.terms.map(function (t) { termBy[t.k] = t; return "(" + t.re + ")"; }).join("|") + ")\\b", "g");
-  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step,.myrules,.kitlist,.acct,.acctline";
+  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step,.myrules,.kitlist,.acct,.acctline,.pv";
   var sheet = document.getElementById("termSheet"), openKey = null;
   function closeTerm() { sheet.hidden = true; sheet.textContent = ""; openKey = null; }
   function openTerm(k) {
@@ -1930,9 +2118,9 @@ function clock(mins) {
     if (location.hash === "#/" + v) render(v); else location.hash = "#/" + v;
   }
   function render(v, keepScroll) {
-    if (!S.intro) v = "intro";
+    if (!S.intro && v !== "parent") v = "intro";
     if (!VIEWS[v]) v = "map";
-    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "words" && v !== "m1" && !S.done.m1) v = "map";
+    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "words" && v !== "parent" && v !== "m1" && !S.done.m1) v = "map";
     current = v;
     closeTerm();
     hideTip();
@@ -1941,7 +2129,7 @@ function clock(mins) {
     if (!keepScroll) main.classList.add("enter");
     VIEWS[v](main);
     document.getElementById("nav").hidden = !S.intro;
-    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : v === "words" ? "Words · " : mission(v).title + " · ")) + "AI, Unboxed";
+    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : v === "words" ? "Words · " : v === "parent" ? "Parent view · " : mission(v).title + " · ")) + "AI, Unboxed";
     if (!keepScroll) {
       toTop();
       var h1 = main.querySelector("h1");
@@ -1962,6 +2150,7 @@ function clock(mins) {
   applyCalm();
   route();
   if (SYNC) {
+    document.getElementById("parentLink").hidden = false;
     if (auth) pull(false);
     document.addEventListener("visibilitychange", function () {
       if (!auth) return;
