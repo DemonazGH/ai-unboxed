@@ -373,7 +373,7 @@ input[type=password]{width:100%;min-height:var(--tap);padding:10px 12px;border-r
 <div id="termTip" role="tooltip" hidden></div>
 <div id="termSheet" role="region" aria-label="Word explained" aria-live="polite" hidden></div>
 <footer>
-  <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service. Unless you sign in to an account, everything you do here stays on your device.</p>
+  <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service. Unless you sign in, everything you do here stays on your device.</p>
 </footer>
 <script>
 /* ===== Content. Edit here to add or change missions. ===== */
@@ -972,7 +972,7 @@ function clock(mins) {
   var SYNC = String((DATA.sync && DATA.sync.url) || "").replace(/\/+$/, "");
   var AKEY = "aiu.auth", auth = null, sync = { status: "idle", at: 0 }, pushTimer = null, lastPull = 0;
   try { auth = JSON.parse(localStorage.getItem(AKEY) || "null"); } catch (e) { auth = null; }
-  if (!SYNC || !auth || typeof auth.token !== "string" || typeof auth.login !== "string") auth = null;
+  if (!SYNC || !auth || typeof auth.token !== "string") auth = null; else auth = { token: auth.token };
   function setAuth(a) {
     auth = a;
     try { if (a) localStorage.setItem(AKEY, JSON.stringify(a)); else localStorage.removeItem(AKEY); } catch (e) { /* memory only */ }
@@ -1054,8 +1054,8 @@ function clock(mins) {
   }
   function syncLine() {
     if (!auth) return "";
-    if (sync.status === "saving") return "Saving to your account…";
-    if (sync.status === "saved") { var d = new Date(sync.at); return "Saved to your account at " + clock(d.getHours() * 60 + d.getMinutes()) + "."; }
+    if (sync.status === "saving") return "Saving…";
+    if (sync.status === "saved") { var d = new Date(sync.at); return "Saved on the server at " + clock(d.getHours() * 60 + d.getMinutes()) + "."; }
     if (sync.status === "offline") return "Can’t reach the server right now. Your progress is safe on this device and will be sent later.";
     if (sync.status === "error") return "The server didn’t accept the save. Your progress is safe on this device.";
     return "";
@@ -1221,7 +1221,7 @@ function clock(mins) {
     add(root, h("p", { "class": "hint" }, "Words with a dotted underline, like prompt, come with a short explanation: point at one with the mouse, or tap it. The full list is under Words."));
     if (SYNC) {
       add(root, auth
-        ? h("p", { "class": "acctline" }, h("span", { "class": "dot" + (sync.status === "offline" || sync.status === "error" ? " off" : ""), "aria-hidden": "true" }), h("span", null, "Signed in as " + auth.login + ". ", h("span", { "data-syncline": "1" }, syncLine())))
+        ? h("p", { "class": "acctline" }, h("span", { "class": "dot" + (sync.status === "offline" || sync.status === "error" ? " off" : ""), "aria-hidden": "true" }), h("span", null, "Signed in. ", h("span", { "data-syncline": "1" }, syncLine())))
         : btn("Sign in to keep your progress on every device", function () { go("kit"); }, "small wide acctbtn"));
     }
     add(root, h("div", { "class": "progress", role: "img", "aria-label": doneCount + " of 6 missions done" }, DATA.missions.map(function (m) {
@@ -1724,24 +1724,15 @@ function clock(mins) {
     return wrap;
   }
 
-  /* ----- account card ----- */
+  /* ----- sign-in card ----- */
   var ERR = {
-    wrong: "The login name or the password is wrong.",
+    wrong: "That password isn’t right.",
     locked: "Too many tries. Wait 15 minutes, then try again.",
-    taken: "That login name is already taken. Pick another, or sign in.",
-    bad_invite: "That invite code isn’t right. Ask the person who gave you this page.",
-    bad_login: "Login name: 3 to 20 characters, using a–z, digits, - or _.",
-    bad_password: "Password: at least 8 characters.",
-    full: "No more accounts can be created on this page.",
-    net: "Can’t reach the server. You can carry on without an account: nothing is lost."
+    no_password: "Sign-in isn’t set up yet. You can carry on without it: nothing is lost.",
+    net: "Can’t reach the server. You can carry on without signing in: nothing is lost."
   };
   function accountCard(ui, redraw) {
-    var card = h("section", { "class": "card acct", id: "account" }, h("h2", null, "Account"));
-    function field(id, label, type, auto, val) {
-      var inp = h("input", { type: type, id: id, name: id, autocomplete: auto, autocapitalize: "none", spellcheck: "false", maxlength: "200", required: true });
-      if (val) inp.value = val;
-      return { el: h("div", { "class": "addrow" }, h("label", { "for": id }, label), inp), inp: inp };
-    }
+    var card = h("section", { "class": "card acct", id: "account" }, h("h2", null, "Sign in"));
     function done(r, after) {
       ui.busy = false;
       if (r && r.status === 200) { ui.msg = ""; if (after) after(r); }
@@ -1749,55 +1740,38 @@ function clock(mins) {
       if (current === "kit") redraw();
     }
     if (auth) {
-      add(card, h("p", null, "Signed in as ", h("strong", null, auth.login), ". Your progress follows you to any device where you sign in."));
+      add(card, h("p", null, "Signed in. Your progress follows you to any device where you type the password."));
       add(card, h("p", { "class": "status", role: "status", "data-syncline": "1" }, syncLine()));
       add(card, h("div", { "class": "row" },
         btn("Sync now", function () { sync.status = "saving"; redraw(); pull(false).then(function () { syncChanged(true); }); }, "small"),
         btn("Sign out", function () { signOut(); ui.msg = ""; redraw(); }, "small ghost")));
-      var oldF = field("pwold", "Current password", "password", "current-password"), newF = field("pwnew", "New password (8 characters or more)", "password", "new-password");
-      var pf = h("form", { "class": "acct-form", onsubmit: function (e) {
-        e.preventDefault(); ui.busy = true; ui.msg = "";
-        api("POST", "/api/password", { old: oldF.inp.value, password: newF.inp.value }).then(function (r) {
-          done(r, function () { ui.msg = "Password changed."; });
-        }, function () { done(null); });
-      } }, oldF.el, newF.el, h("button", { type: "submit", "class": "btn small", disabled: ui.busy }, "Change password"));
-      add(card, h("details", null, h("summary", null, "Change password"), pf));
-      if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
       return card;
     }
-    var creating = ui.mode === "new";
-    add(card, h("p", null, creating
-      ? "Pick a login name and a password. You need the invite code you were given with this page."
-      : "Sign in to keep your progress in one place and pick it up on any device. This is optional: without an account everything still works and stays on this device."));
-    var loginF = field("login", "Login name", "text", "username", ui.login);
-    var passF = field("password", creating ? "Password (8 characters or more)" : "Password", "password", creating ? "new-password" : "current-password");
-    var invF = creating ? field("invite", "Invite code", "text", "off") : null;
+    add(card, h("p", null, "Type the password you were given to keep your progress in one place and pick it up on any device. This is optional: without it everything still works and stays on this device."));
+    var inp = h("input", { type: "password", id: "password", name: "password", autocomplete: "current-password", autocapitalize: "none", spellcheck: "false", maxlength: "200", required: true });
     add(card, h("form", { "class": "acct-form", onsubmit: function (e) {
       e.preventDefault();
       if (ui.busy) return;
-      ui.busy = true; ui.msg = ""; ui.login = loginF.inp.value.trim();
-      var body = { login: ui.login, password: passF.inp.value };
-      if (creating) body.invite = invF.inp.value;
+      ui.busy = true; ui.msg = "";
+      var body = { password: inp.value };
       redraw();
-      api("POST", creating ? "/api/register" : "/api/login", body).then(function (r) {
+      api("POST", "/api/login", body).then(function (r) {
         done(r, function (ok) {
-          setAuth({ login: ok.body.login, token: ok.body.token });
-          ui.mode = "in"; sync.status = "saving";
+          setAuth({ token: ok.body.token });
+          sync.status = "saving";
           pull(true).then(function () { syncChanged(true); });
         });
       }, function () { done(null); });
-    } }, loginF.el, passF.el, invF ? invF.el : null,
-      h("div", { "class": "row" },
-        h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : (creating ? "Create account" : "Sign in")),
-        btn(creating ? "I already have an account" : "First time? Create an account", function () { ui.mode = creating ? "in" : "new"; ui.msg = ""; redraw(); }, "small ghost"))));
+    } }, h("div", { "class": "addrow" }, h("label", { "for": "password" }, "Password"), inp),
+      h("div", { "class": "row" }, h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : "Sign in"))));
     if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
-    add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your login name, your password in scrambled form (it can’t be read back), and your progress here, including saved prompts and rules. The person who runs this page can see that progress. Nothing else is collected."));
+    add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your progress here, including saved prompts and rules. The person who runs this page can see that progress. Nothing else is collected."));
     return card;
   }
 
   /* ----- My kit ----- */
   VIEWS.kit = function (root) {
-    var msg = "", showCode = false, armed = false, ui = { mode: "in", msg: "", busy: false, login: "" };
+    var msg = "", showCode = false, armed = false, ui = { msg: "", busy: false };
     function draw() {
       root.textContent = "";
       var doneCount = DATA.missions.filter(function (m) { return S.done[m.id]; }).length;
@@ -1819,7 +1793,7 @@ function clock(mins) {
         rulesEditor(draw)));
 
       if (SYNC && auth) add(root, accountCard(ui, draw));
-      var prog = h("section", { "class": "card" }, h("h2", null, SYNC ? "Move without an account" : "Move to another device"),
+      var prog = h("section", { "class": "card" }, h("h2", null, SYNC ? "Move without signing in" : "Move to another device"),
         h("p", null, SYNC ? "A progress code carries everything to another device without signing in: copy it here and load it there."
           : "There are no accounts. To continue on your phone or computer, copy your progress code here and load it there."));
       if (!storageOK) add(prog, h("p", { "class": "warn" }, "This browser isn’t letting the page save anything (private mode can do that). Your progress will last until you close this tab, so copy your code before you leave."));
@@ -1843,7 +1817,7 @@ function clock(mins) {
         h("p", null, "Planned for this page: longer projects, 30 to 60 minutes each, that end with something you can show. The first one is a small Roblox game built with an AI as your pair programmer, starting from the prompt you assembled in mission 3.")));
 
       add(root, h("section", { "class": "card" }, h("h2", null, "Start over"),
-        h("p", { "class": "hint" }, auth ? "Clears missions, prompts and rules on this device and in your account." : "Clears missions, prompts and rules on this device."),
+        h("p", { "class": "hint" }, auth ? "Clears missions, prompts and rules on this device and on the server, so every signed-in device starts over." : "Clears missions, prompts and rules on this device."),
         armed ? h("div", { "class": "row" }, btn("Yes, clear everything", function () { var c = S.calm, ep = (S.ep || 0) + 1; S = fresh(); S.calm = c; S.ep = ep; save(); armed = false; go("intro"); render("intro"); }, "danger"), btn("Keep it", function () { armed = false; draw(); }))
               : btn("Clear my progress…", function () { armed = true; draw(); }, "ghost")));
     }

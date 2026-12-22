@@ -5,7 +5,7 @@ Six short interactive missions about what AI can do, where it goes wrong, and ho
 - One self-contained file: `index.html`. No libraries, fonts, CDNs or network calls. It also works offline, opened straight from disk.
 - Nothing talks to an AI service. Recorded answers are stored in the page as data.
 - Progress is kept in the browser (`localStorage`), with a progress code to move between devices.
-- Optional accounts: with a Cloudflare Worker deployed (see `worker/README.md`) and its address in `DATA.sync.url`, a visitor can sign in and keep progress on the server. With the address empty, the page makes no network calls at all.
+- Optional sign-in: with a Cloudflare Worker deployed (see `worker/README.md`) and its address in `DATA.sync.url`, a visitor can type one password and keep progress on the server. With the address empty, the page makes no network calls at all.
 - Calm mode switches off all animation; the page also follows the system "reduce motion" setting.
 
 ## Editing
