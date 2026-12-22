@@ -1,0 +1,12 @@
+name = "ai-unboxed-sync"
+main = "worker.js"
+compatibility_date = "2026-06-01"
+
+# Sites allowed to call the Worker from a browser. "*" also lets the page work when opened as a file.
+[vars]
+ALLOWED_ORIGINS = "*"
+
+# Replace the id with the one printed by:  npx wrangler kv namespace create PROGRESS
+[[kv_namespaces]]
+binding = "KV"
+id = "PASTE_KV_NAMESPACE_ID_HERE"

@@ -342,6 +342,17 @@ button.seg[aria-pressed=true]{transform:translateY(4px);box-shadow:0 0 0 var(--e
 @keyframes wavel{from{transform:rotate(150deg)}to{transform:rotate(120deg)}}
 @keyframes waver{from{transform:rotate(-150deg)}to{transform:rotate(-120deg)}}
 
+.acct-form{margin-top:4px}
+.acct-form .addrow{margin-top:10px}
+input[type=password]{width:100%;min-height:var(--tap);padding:10px 12px;border-radius:12px;border:2px solid var(--edge);background:var(--bg);color:var(--ink);font:inherit}
+.acct details{margin-top:14px;border-top:2px solid var(--line);padding-top:10px}
+.acct summary{cursor:pointer;font-weight:800;min-height:32px}
+.acct .status:empty{display:none}
+.acctline{font-size:.9rem;font-weight:600;display:flex;gap:8px;align-items:baseline;margin:0 0 14px}
+.dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c3);border:2px solid var(--edge);transform:translateY(1px)}
+.dot.off{background:var(--c4)}
+.acctbtn{margin-bottom:16px}
+
 .calm *,.calm *::before,.calm *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 .calm .burst{display:none}
 .calm .brand,.calm .vs{transform:none}
@@ -362,11 +373,15 @@ button.seg[aria-pressed=true]{transform:translateY(4px);box-shadow:0 0 0 var(--e
 <div id="termTip" role="tooltip" hidden></div>
 <div id="termSheet" role="region" aria-label="Word explained" aria-live="polite" hidden></div>
 <footer>
-  <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service and sends nothing anywhere: everything you do here stays on your device.</p>
+  <p>The human passages are from public-domain books, named after each pair. The AI texts and recorded answers were written by an AI model. This page doesn’t talk to any AI service. Unless you sign in to an account, everything you do here stays on your device.</p>
 </footer>
 <script>
 /* ===== Content. Edit here to add or change missions. ===== */
 var DATA = {};
+
+/* Account sync. Leave url empty to switch accounts off: the page then keeps everything on the device.
+   Set it to the address of the deployed Cloudflare Worker (see worker/README.md). The address is not a secret. */
+DATA.sync = { url: "" };
 
 /* Human texts are passages from public-domain books (sources given).
    AI texts were written by an AI model asked to imitate the same voice. */
@@ -904,7 +919,7 @@ function clock(mins) {
   var storageOK = true;
   function fresh() {
     return { v: 1, intro: null, done: {}, m1: [], m2: { runs: 0 }, m3: { seen: {} }, m4: [],
-             m5: { runs: 0, c: [false, false, false] }, m6: {}, kit: { prompts: [], rules: [] }, calm: null };
+             m5: { runs: 0, c: [false, false, false] }, m6: {}, kit: { prompts: [], rules: [] }, calm: null, t: 0, ep: 0 };
   }
   function strList(a, max) {
     if (!Array.isArray(a)) return [];
@@ -920,6 +935,8 @@ function clock(mins) {
       if (typeof o[k] === typeof f[k] && Array.isArray(o[k]) === Array.isArray(f[k])) f[k] = o[k];
     }
     f.v = 1;
+    if (!(f.t >= 0)) f.t = 0;
+    if (!(f.ep >= 0)) f.ep = 0;
     f.intro = (f.intro === "A" || f.intro === "B") ? f.intro : null;
     f.calm = (f.calm === true || f.calm === false) ? f.calm : null;
     f.m1 = f.m1.filter(function (x) { return x === "A" || x === "B"; }).slice(0, DATA.pairs.length);
@@ -941,9 +958,107 @@ function clock(mins) {
     return fresh();
   }
   var S = load();
-  function save() {
+  function store() {
     if (!storageOK) return;
     try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { storageOK = false; }
+  }
+  function save() {
+    S.t = Date.now();
+    store();
+    queuePush();
+  }
+
+  /* ---------- account and cloud sync (only when DATA.sync.url is set) ---------- */
+  var SYNC = String((DATA.sync && DATA.sync.url) || "").replace(/\/+$/, "");
+  var AKEY = "aiu.auth", auth = null, sync = { status: "idle", at: 0 }, pushTimer = null, lastPull = 0;
+  try { auth = JSON.parse(localStorage.getItem(AKEY) || "null"); } catch (e) { auth = null; }
+  if (!SYNC || !auth || typeof auth.token !== "string" || typeof auth.login !== "string") auth = null;
+  function setAuth(a) {
+    auth = a;
+    try { if (a) localStorage.setItem(AKEY, JSON.stringify(a)); else localStorage.removeItem(AKEY); } catch (e) { /* memory only */ }
+  }
+  function api(method, path, body, keepalive) {
+    var headers = {};
+    if (body) headers["Content-Type"] = "application/json";
+    if (auth) headers.Authorization = "Bearer " + auth.token;
+    return fetch(SYNC + path, { method: method, headers: headers, body: body ? JSON.stringify(body) : undefined, keepalive: !!keepalive })
+      .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j || {} }; }, function () { return { status: r.status, body: {} }; }); });
+  }
+  function uniq(a) { return a.filter(function (x, i) { return a.indexOf(x) === i; }); }
+  /* join the progress of two devices so that nothing done is lost */
+  function combine(a, b, unionKit) {
+    if ((a.ep || 0) !== (b.ep || 0)) { var w = (a.ep || 0) > (b.ep || 0) ? a : b; w.calm = a.calm; return w; }
+    var newer = (a.t || 0) >= (b.t || 0) ? a : b, older = newer === a ? b : a, o = fresh(), k;
+    o.ep = a.ep || 0; o.t = Math.max(a.t || 0, b.t || 0); o.calm = a.calm;
+    o.intro = newer.intro || older.intro;
+    for (k in a.done) if (a.done[k]) o.done[k] = true;
+    for (k in b.done) if (b.done[k]) o.done[k] = true;
+    o.m1 = a.m1.length >= b.m1.length ? a.m1 : b.m1;
+    o.m4 = a.m4.length >= b.m4.length ? a.m4 : b.m4;
+    o.m2 = { runs: Math.max(a.m2.runs, b.m2.runs) };
+    for (k in a.m3.seen) o.m3.seen[k] = true;
+    for (k in b.m3.seen) o.m3.seen[k] = true;
+    o.m5 = { runs: Math.max(a.m5.runs, b.m5.runs), c: [0, 1, 2].map(function (i) { return !!(a.m5.c[i] || b.m5.c[i]); }) };
+    for (k in older.m6) o.m6[k] = older.m6[k];
+    for (k in newer.m6) o.m6[k] = newer.m6[k];
+    o.kit = unionKit
+      ? { prompts: uniq(a.kit.prompts.concat(b.kit.prompts)), rules: uniq(a.kit.rules.concat(b.kit.rules)) }
+      : { prompts: newer.kit.prompts.slice(), rules: newer.kit.rules.slice() };
+    return o;
+  }
+  function comparable(x) { var c = JSON.parse(JSON.stringify(x)); delete c.calm; delete c.t; return JSON.stringify(c); }
+  /* full: progress or sign-in state changed, so redraw; otherwise only refresh the status text in place */
+  function syncChanged(full) {
+    if (full) { if (current === "map" || current === "kit") render(current, true); return; }
+    Array.prototype.forEach.call(document.querySelectorAll("[data-syncline]"), function (e) { e.textContent = syncLine(); });
+    Array.prototype.forEach.call(document.querySelectorAll(".dot"), function (e) { e.classList.toggle("off", sync.status === "offline" || sync.status === "error"); });
+  }
+  function push(keepalive) {
+    if (!SYNC || !auth) return;
+    if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+    sync.status = "saving";
+    var data = JSON.parse(JSON.stringify(S)); delete data.calm;
+    api("PUT", "/api/progress", { data: data }, keepalive).then(function (r) {
+      if (r.status === 401) { setAuth(null); sync.status = "idle"; syncChanged(true); return; }
+      if (r.status === 200) { sync.status = "saved"; sync.at = Date.now(); }
+      else sync.status = "error";
+      syncChanged();
+    }, function () { sync.status = "offline"; syncChanged(); });
+  }
+  function queuePush() {
+    if (!SYNC || !auth) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    sync.status = "saving"; syncChanged();
+    pushTimer = setTimeout(function () { pushTimer = null; push(); }, 2500);
+  }
+  function pull(unionKit) {
+    if (!SYNC || !auth) return Promise.resolve();
+    lastPull = Date.now();
+    return api("GET", "/api/progress").then(function (r) {
+      if (r.status === 401) { setAuth(null); sync.status = "idle"; syncChanged(true); return; }
+      if (r.status !== 200) { sync.status = "error"; syncChanged(); return; }
+      var remote = r.body.data ? merge(r.body.data) : null;
+      if (remote) {
+        var before = comparable(S), calm = S.calm;
+        S = combine(S, remote, unionKit); S.calm = calm; store();
+        if (comparable(S) !== comparable(remote)) push(); else { sync.status = "saved"; sync.at = r.body.updated || Date.now(); }
+        if (comparable(S) !== before) { applyCalm(); syncChanged(true); return; }
+      } else push();
+      syncChanged();
+    }, function () { sync.status = "offline"; syncChanged(); });
+  }
+  function signOut() {
+    var p = api("POST", "/api/logout").then(function () {}, function () {});
+    setAuth(null); sync.status = "idle";
+    return p;
+  }
+  function syncLine() {
+    if (!auth) return "";
+    if (sync.status === "saving") return "Saving to your account…";
+    if (sync.status === "saved") { var d = new Date(sync.at); return "Saved to your account at " + clock(d.getHours() * 60 + d.getMinutes()) + "."; }
+    if (sync.status === "offline") return "Can’t reach the server right now. Your progress is safe on this device and will be sent later.";
+    if (sync.status === "error") return "The server didn’t accept the save. Your progress is safe on this device.";
+    return "";
   }
   function exportCode() {
     return "AIU1-" + btoa(unescape(encodeURIComponent(JSON.stringify(S))));
@@ -954,7 +1069,8 @@ function clock(mins) {
     try {
       var o = JSON.parse(decodeURIComponent(escape(atob(code.slice(5)))));
       if (!o || typeof o !== "object") return false;
-      S = merge(o); save(); applyCalm(); return true;
+      var ep = Math.max(S.ep || 0, o.ep || 0), calm = S.calm;
+      S = merge(o); S.ep = ep; S.calm = calm; save(); applyCalm(); return true;
     } catch (e) { return false; }
   }
 
@@ -1103,6 +1219,11 @@ function clock(mins) {
         : "Any order from here. Pick whatever looks like fun."),
       bot(fresh1 || doneCount === 6 ? "happy" : "idle")));
     add(root, h("p", { "class": "hint" }, "Words with a dotted underline, like prompt, come with a short explanation: point at one with the mouse, or tap it. The full list is under Words."));
+    if (SYNC) {
+      add(root, auth
+        ? h("p", { "class": "acctline" }, h("span", { "class": "dot" + (sync.status === "offline" || sync.status === "error" ? " off" : ""), "aria-hidden": "true" }), h("span", null, "Signed in as " + auth.login + ". ", h("span", { "data-syncline": "1" }, syncLine())))
+        : btn("Sign in to keep your progress on every device", function () { go("kit"); }, "small wide acctbtn"));
+    }
     add(root, h("div", { "class": "progress", role: "img", "aria-label": doneCount + " of 6 missions done" }, DATA.missions.map(function (m) {
       return h("i", { "class": S.done[m.id] ? "on" : "", "data-m": m.id });
     })));
@@ -1603,15 +1724,87 @@ function clock(mins) {
     return wrap;
   }
 
+  /* ----- account card ----- */
+  var ERR = {
+    wrong: "The login name or the password is wrong.",
+    locked: "Too many tries. Wait 15 minutes, then try again.",
+    taken: "That login name is already taken. Pick another, or sign in.",
+    bad_invite: "That invite code isn’t right. Ask the person who gave you this page.",
+    bad_login: "Login name: 3 to 20 characters, using a–z, digits, - or _.",
+    bad_password: "Password: at least 8 characters.",
+    full: "No more accounts can be created on this page.",
+    net: "Can’t reach the server. You can carry on without an account: nothing is lost."
+  };
+  function accountCard(ui, redraw) {
+    var card = h("section", { "class": "card acct", id: "account" }, h("h2", null, "Account"));
+    function field(id, label, type, auto, val) {
+      var inp = h("input", { type: type, id: id, name: id, autocomplete: auto, autocapitalize: "none", spellcheck: "false", maxlength: "200", required: true });
+      if (val) inp.value = val;
+      return { el: h("div", { "class": "addrow" }, h("label", { "for": id }, label), inp), inp: inp };
+    }
+    function done(r, after) {
+      ui.busy = false;
+      if (r && r.status === 200) { ui.msg = ""; if (after) after(r); }
+      else ui.msg = ERR[(r && r.body && r.body.error) || "net"] || ERR.net;
+      if (current === "kit") redraw();
+    }
+    if (auth) {
+      add(card, h("p", null, "Signed in as ", h("strong", null, auth.login), ". Your progress follows you to any device where you sign in."));
+      add(card, h("p", { "class": "status", role: "status", "data-syncline": "1" }, syncLine()));
+      add(card, h("div", { "class": "row" },
+        btn("Sync now", function () { sync.status = "saving"; redraw(); pull(false).then(function () { syncChanged(true); }); }, "small"),
+        btn("Sign out", function () { signOut(); ui.msg = ""; redraw(); }, "small ghost")));
+      var oldF = field("pwold", "Current password", "password", "current-password"), newF = field("pwnew", "New password (8 characters or more)", "password", "new-password");
+      var pf = h("form", { "class": "acct-form", onsubmit: function (e) {
+        e.preventDefault(); ui.busy = true; ui.msg = "";
+        api("POST", "/api/password", { old: oldF.inp.value, password: newF.inp.value }).then(function (r) {
+          done(r, function () { ui.msg = "Password changed."; });
+        }, function () { done(null); });
+      } }, oldF.el, newF.el, h("button", { type: "submit", "class": "btn small", disabled: ui.busy }, "Change password"));
+      add(card, h("details", null, h("summary", null, "Change password"), pf));
+      if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
+      return card;
+    }
+    var creating = ui.mode === "new";
+    add(card, h("p", null, creating
+      ? "Pick a login name and a password. You need the invite code you were given with this page."
+      : "Sign in to keep your progress in one place and pick it up on any device. This is optional: without an account everything still works and stays on this device."));
+    var loginF = field("login", "Login name", "text", "username", ui.login);
+    var passF = field("password", creating ? "Password (8 characters or more)" : "Password", "password", creating ? "new-password" : "current-password");
+    var invF = creating ? field("invite", "Invite code", "text", "off") : null;
+    add(card, h("form", { "class": "acct-form", onsubmit: function (e) {
+      e.preventDefault();
+      if (ui.busy) return;
+      ui.busy = true; ui.msg = ""; ui.login = loginF.inp.value.trim();
+      var body = { login: ui.login, password: passF.inp.value };
+      if (creating) body.invite = invF.inp.value;
+      redraw();
+      api("POST", creating ? "/api/register" : "/api/login", body).then(function (r) {
+        done(r, function (ok) {
+          setAuth({ login: ok.body.login, token: ok.body.token });
+          ui.mode = "in"; sync.status = "saving";
+          pull(true).then(function () { syncChanged(true); });
+        });
+      }, function () { done(null); });
+    } }, loginF.el, passF.el, invF ? invF.el : null,
+      h("div", { "class": "row" },
+        h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : (creating ? "Create account" : "Sign in")),
+        btn(creating ? "I already have an account" : "First time? Create an account", function () { ui.mode = creating ? "in" : "new"; ui.msg = ""; redraw(); }, "small ghost"))));
+    if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
+    add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your login name, your password in scrambled form (it can’t be read back), and your progress here, including saved prompts and rules. The person who runs this page can see that progress. Nothing else is collected."));
+    return card;
+  }
+
   /* ----- My kit ----- */
   VIEWS.kit = function (root) {
-    var msg = "", showCode = false, armed = false;
+    var msg = "", showCode = false, armed = false, ui = { mode: "in", msg: "", busy: false, login: "" };
     function draw() {
       root.textContent = "";
       var doneCount = DATA.missions.filter(function (m) { return S.done[m.id]; }).length;
       add(root, h("header", { "class": "mhead" }, h("p", { "class": "kicker" }, doneCount + " of 6 missions done"), h("h1", { tabindex: "-1" }, "My kit"),
         h("p", { "class": "lead" }, "The part worth keeping: prompts that worked and rules you chose.")));
 
+      if (SYNC && !auth) add(root, accountCard(ui, draw));
       var pc = h("section", { "class": "card" }, h("h2", null, "Saved prompts"));
       if (!S.kit.prompts.length) add(pc, h("p", { "class": "hint" }, "Nothing here yet. Every mission has a “Save to My kit” button under its prompt."));
       else add(pc, h("ul", { "class": "kitlist" }, S.kit.prompts.map(function (p, i) {
@@ -1625,8 +1818,10 @@ function clock(mins) {
         S.kit.rules.length ? h("ol", { "class": "myrules" }, S.kit.rules.map(function (r) { return h("li", null, h("span", null, r)); })) : h("p", { "class": "hint" }, "No rules yet. Mission 6 is the place to think about them, or add one here."),
         rulesEditor(draw)));
 
-      var prog = h("section", { "class": "card" }, h("h2", null, "Move to another device"),
-        h("p", null, "There are no accounts. To continue on your phone or computer, copy your progress code here and load it there."));
+      if (SYNC && auth) add(root, accountCard(ui, draw));
+      var prog = h("section", { "class": "card" }, h("h2", null, SYNC ? "Move without an account" : "Move to another device"),
+        h("p", null, SYNC ? "A progress code carries everything to another device without signing in: copy it here and load it there."
+          : "There are no accounts. To continue on your phone or computer, copy your progress code here and load it there."));
       if (!storageOK) add(prog, h("p", { "class": "warn" }, "This browser isn’t letting the page save anything (private mode can do that). Your progress will last until you close this tab, so copy your code before you leave."));
       if (showCode) {
         var code = exportCode(), cb2 = btn("Copy code", function () { copyText(code, cb2); }, "small");
@@ -1648,8 +1843,8 @@ function clock(mins) {
         h("p", null, "Planned for this page: longer projects, 30 to 60 minutes each, that end with something you can show. The first one is a small Roblox game built with an AI as your pair programmer, starting from the prompt you assembled in mission 3.")));
 
       add(root, h("section", { "class": "card" }, h("h2", null, "Start over"),
-        h("p", { "class": "hint" }, "Clears missions, prompts and rules on this device."),
-        armed ? h("div", { "class": "row" }, btn("Yes, clear everything", function () { var c = S.calm; S = fresh(); S.calm = c; save(); armed = false; go("intro"); render("intro"); }, "danger"), btn("Keep it", function () { armed = false; draw(); }))
+        h("p", { "class": "hint" }, auth ? "Clears missions, prompts and rules on this device and in your account." : "Clears missions, prompts and rules on this device."),
+        armed ? h("div", { "class": "row" }, btn("Yes, clear everything", function () { var c = S.calm, ep = (S.ep || 0) + 1; S = fresh(); S.calm = c; S.ep = ep; save(); armed = false; go("intro"); render("intro"); }, "danger"), btn("Keep it", function () { armed = false; draw(); }))
               : btn("Clear my progress…", function () { armed = true; draw(); }, "ghost")));
     }
     draw();
@@ -1669,7 +1864,7 @@ function clock(mins) {
 
   /* ---------- tappable terms ---------- */
   var termBy = {}, termRe = new RegExp("\\b(?:" + DATA.terms.map(function (t) { termBy[t.k] = t; return "(" + t.re + ")"; }).join("|") + ")\\b", "g");
-  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step,.myrules,.kitlist";
+  var SKIP = "button,a,summary,h1,h2,blockquote,textarea,input,pre,code,label,dl,.answer-body,.prompt-text,.seg-text,.sentence,.runs,.kicker,.text-label,.big,.verdict,.step,.myrules,.kitlist,.acct,.acctline";
   var sheet = document.getElementById("termSheet"), openKey = null;
   function closeTerm() { sheet.hidden = true; sheet.textContent = ""; openKey = null; }
   function openTerm(k) {
@@ -1792,6 +1987,14 @@ function clock(mins) {
   window.addEventListener("hashchange", route);
   applyCalm();
   route();
+  if (SYNC) {
+    if (auth) pull(false);
+    document.addEventListener("visibilitychange", function () {
+      if (!auth) return;
+      if (document.visibilityState === "hidden") { if (pushTimer) push(true); }
+      else if (Date.now() - lastPull > 5 * 60 * 1000) pull(false);
+    });
+  }
 })();
 </script>
 </body>
