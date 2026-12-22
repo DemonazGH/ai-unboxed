@@ -28,7 +28,7 @@
 }
 [data-m=m1]{--mc:var(--c1)}[data-m=m2]{--mc:var(--c2)}[data-m=m3]{--mc:var(--c3)}
 [data-m=m4]{--mc:var(--c4)}[data-m=m5]{--mc:var(--c5)}[data-m=m6]{--mc:var(--c6)}
-[data-m=kit],[data-m=words],[data-m=map],[data-m=intro],[data-m=parent]{--mc:var(--c0)}
+[data-m=kit],[data-m=words],[data-m=map],[data-m=intro],[data-m=parent],[data-m=gate]{--mc:var(--c0)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background-color:var(--bg);background-image:radial-gradient(var(--dot) 1.2px,transparent 1.2px);background-size:22px 22px;color:var(--ink);font:17px/1.55 var(--body)}
@@ -352,6 +352,8 @@ input[type=password]{width:100%;min-height:var(--tap);padding:10px 12px;border-r
 .dot{flex:none;width:11px;height:11px;border-radius:50%;background:var(--c3);border:2px solid var(--edge);transform:translateY(1px)}
 .dot.off{background:var(--c4)}
 .acctbtn{margin-bottom:16px}
+h1[tabindex]:focus-visible{outline:none}
+.acct .hint{margin-top:12px}
 /* parent view */
 footer a{color:inherit;font-weight:700}
 .pv-big{font-size:1.25rem;font-weight:800;margin:0 0 10px}
@@ -1079,7 +1081,7 @@ function clock(mins) {
   }
   function signOut() {
     var p = api("POST", "/api/logout").then(function () {}, function () {});
-    setAuth(null); sync.status = "idle";
+    setAuth(null); sync.status = "idle"; gateOpen = false;
     return p;
   }
   function syncLine() {
@@ -1774,7 +1776,7 @@ function clock(mins) {
       add(card, h("p", { "class": "status", role: "status", "data-syncline": "1" }, syncLine()));
       add(card, h("div", { "class": "row" },
         btn("Sync now", function () { sync.status = "saving"; redraw(); pull(false).then(function () { syncChanged(true); }); }, "small"),
-        btn("Sign out", function () { signOut(); ui.msg = ""; redraw(); }, "small ghost")));
+        btn("Sign out", function () { signOut(); ui.msg = ""; route(); }, "small ghost")));
       return card;
     }
     add(card, h("p", null, "Type the password you were given to keep your progress in one place and pick it up on any device. This is optional: without it everything still works and stays on this device."));
@@ -1798,6 +1800,50 @@ function clock(mins) {
     add(card, h("p", { "class": "hint" }, "What gets stored on the server if you sign in: your progress here, including saved prompts and rules, and the times it was saved. A parent, or whoever gave you this page, can look at that. Nothing else is collected."));
     return card;
   }
+
+  /* ----- sign-in screen: shown first when progress sync is on ----- */
+  var gateOpen = false;
+  VIEWS.gate = function (root) {
+    var ui = { msg: "", busy: false, off: false };
+    var inp = h("input", { type: "password", id: "password", name: "password", autocomplete: "current-password", autocapitalize: "none", spellcheck: "false", maxlength: "200", required: true });
+    function draw() {
+      var typing = document.activeElement === inp;
+      root.textContent = "";
+      add(root, h("header", { "class": "mhead" }, h("p", { "class": "kicker" }, "Welcome"), h("h1", { tabindex: "-1" }, "Sign in"),
+        h("p", { "class": "lead" }, "Type the password you were given. You only need to do this once on each device.")));
+      var card = h("section", { "class": "card acct" });
+      add(card, h("form", { "class": "acct-form", onsubmit: function (e) {
+        e.preventDefault();
+        if (ui.busy) return;
+        ui.busy = true; ui.msg = ""; draw();
+        api("POST", "/api/login", { password: inp.value }, false, "").then(function (r) {
+          if (r.status === 200 && r.body.token) {
+            setAuth({ token: r.body.token }); sync.status = "saving";
+            pull(true).then(function () { if (current === "gate") route(); });
+            return;
+          }
+          ui.busy = false; ui.msg = ERR[r.body.error] || ERR.net;
+          if (r.body.error === "no_password") ui.off = true;
+          if (current === "gate") draw();
+        }, function () { ui.busy = false; ui.off = true; ui.msg = ""; if (current === "gate") draw(); });
+      } }, h("div", { "class": "addrow" }, h("label", { "for": "password" }, "Password"), inp),
+        h("div", { "class": "row" }, h("button", { type: "submit", "class": "btn primary", disabled: ui.busy }, ui.busy ? "Checking…" : "Sign in"))));
+      if (ui.msg) add(card, h("p", { "class": "status", role: "status" }, ui.msg));
+      add(card, h("p", { "class": "hint" }, "Signing in keeps your progress on the server, so it follows you to any device. What gets stored: your progress here, including saved prompts and rules, and the times it was saved. A parent, or whoever gave you this page, can look at that. Nothing else is collected."));
+      add(root, card);
+      if (ui.off) {
+        add(root, h("section", { "class": "card" },
+          h("p", { "class": "status", role: "status" }, "Can’t reach the server right now."),
+          h("p", null, "You can start anyway. Your progress stays on this device, and you can sign in later from My kit."),
+          btn("Continue without signing in", function () { gateOpen = true; route(); })));
+      }
+      if (typing) inp.focus();
+    }
+    draw();
+    api("GET", "/api/health", null, false, "").then(function (r) {
+      if (r.status !== 200 || !r.body.ready) { ui.off = true; if (current === "gate") draw(); }
+    }, function () { ui.off = true; if (current === "gate") draw(); });
+  };
 
   /* ----- parent view: a read-only look at the saved progress ----- */
   var PKEY = "aiu.parent", pauth = null;
@@ -2118,9 +2164,11 @@ function clock(mins) {
     if (location.hash === "#/" + v) render(v); else location.hash = "#/" + v;
   }
   function render(v, keepScroll) {
-    if (!S.intro && v !== "parent") v = "intro";
+    if (SYNC && !auth && !gateOpen && v !== "parent") v = "gate";
+    else if (v === "gate") v = "map";
+    if (!S.intro && v !== "parent" && v !== "gate") v = "intro";
     if (!VIEWS[v]) v = "map";
-    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "words" && v !== "parent" && v !== "m1" && !S.done.m1) v = "map";
+    if (v !== "intro" && v !== "map" && v !== "kit" && v !== "words" && v !== "parent" && v !== "gate" && v !== "m1" && !S.done.m1) v = "map";
     current = v;
     closeTerm();
     hideTip();
@@ -2128,8 +2176,8 @@ function clock(mins) {
     main.setAttribute("data-m", v);
     if (!keepScroll) main.classList.add("enter");
     VIEWS[v](main);
-    document.getElementById("nav").hidden = !S.intro;
-    document.title = (v === "map" || v === "intro" ? "" : (v === "kit" ? "My kit · " : v === "words" ? "Words · " : v === "parent" ? "Parent view · " : mission(v).title + " · ")) + "AI, Unboxed";
+    document.getElementById("nav").hidden = !S.intro || v === "gate";
+    document.title = (v === "map" || v === "intro" || v === "gate" ? "" : (v === "kit" ? "My kit · " : v === "words" ? "Words · " : v === "parent" ? "Parent view · " : mission(v).title + " · ")) + "AI, Unboxed";
     if (!keepScroll) {
       toTop();
       var h1 = main.querySelector("h1");
